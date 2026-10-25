@@ -3,7 +3,7 @@ from datetime import date, timedelta, datetime
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QScrollArea,
     QPushButton, QFrame, QMessageBox, QDialog, QCheckBox,
-    QComboBox, QLineEdit, QStackedWidget, QSlider, QApplication,
+    QComboBox, QLineEdit, QStackedWidget, QSlider, QApplication, QProgressBar, QSizePolicy,
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFont, QColor, QPainter, QPixmap, QImage, QFontDatabase
@@ -17,9 +17,14 @@ from storage import (
     format_duration_short, format_time_short,
     clear_all_data, get_ignored_apps,
     add_ignored_app, remove_ignored_app,
-    get_setting, set_setting, get_display_name,
+    get_setting, set_setting, get_display_name, get_known_apps,
 )
-from icons import get_icon
+from icon_loader import IconLoader
+from appearance import (
+    BG, CARD, HOVER, BORDER, ACCENT, BLUE_LT, TEXT, GRAY, MUTED,
+    CHART_BG, GREEN, RED, GlassSurface, GlassCard, button_style, dialog_style,
+)
+from ui_effects import MotionController, apply_backdrop
 
 # ── Font ──────────────────────────────────────────────────────
 def _detect_font():
@@ -52,24 +57,9 @@ def _font(size, bold=False):
     return f
 
 
-# ── Theme (White) ─────────────────────────────────────────────
-BG       = "#FFFFFF"
-CARD     = "#F2F2F7"
-HOVER    = "#E5E5EA"
-BORDER   = "#E5E5EA"
-ACCENT   = "#007AFF"
-BLUE_LT  = "#409CFF"
-TEXT     = "#1C1C1E"
-GRAY     = "#8E8E93"
-MUTED    = "#AEAEB2"
-CHART_BG = "#E5E5EA"
-GREEN    = "#34C759"
-RED      = "#FF3B30"
-
+# Soft blue accents keep the visual hierarchy calm.
 APP_COLORS = [
-    "#007AFF", "#34C759", "#FF9500", "#FF3B30", "#AF52DE",
-    "#FF2D55", "#5AC8FA", "#FF6723", "#30B0C7", "#5856D6",
-    "#A2845E", "#FF6482", "#0A84FF", "#BF5AF2", "#64D2FF",
+    "#6494D5", "#88A3C8", "#A4B6CE", "#B8C7DA", "#739CCF", "#9CAFC9",
 ]
 
 DAY_LABELS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -86,12 +76,8 @@ def _pil_to_pixmap(pil_img, size=24):
     return QPixmap.fromImage(qimg)
 
 
-class _Card(QFrame):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setStyleSheet(
-            f"QFrame{{background:{CARD};border:none;border-radius:12px;}}"
-        )
+class _Card(GlassCard):
+    pass
 
 
 class _BarChart(QWidget):
@@ -267,7 +253,8 @@ class _HourlyChart(QWidget):
 
         w = self.width()
         h = self.height()
-        max_val = max(self._hourly) if max(self._hourly) > 0 else 3600
+        max_val = (3600 if self._fixed_labels else
+                   max(1, max(self._hourly)))
 
         margin_left = 40
         margin_bottom = 20
@@ -539,17 +526,16 @@ class _FirstRunWizard(QDialog):
         idle_map = {0: 180, 1: 300, 2: 600}
         idle_val = idle_map.get(self.idle_combo.currentIndex(), 300)
         set_setting("idle_threshold", str(idle_val))
-        set_setting("autostart", "1" if self.chk_autostart.isChecked() else "0")
-        set_setting("save_window_title", "1" if self.chk_save_title.isChecked() else "0")
-        set_setting("first_run_done", "1")
-
         if self.chk_autostart.isChecked():
             try:
                 from autostart import enable_autostart
                 enable_autostart()
-            except Exception:
-                pass
-
+            except Exception as exc:
+                QMessageBox.warning(self, "设置失败", f"无法修改开机自启：{exc}")
+                return
+        set_setting("autostart", "1" if self.chk_autostart.isChecked() else "0")
+        set_setting("save_window_title", "1" if self.chk_save_title.isChecked() else "0")
+        set_setting("first_run_done", "1")
         self.accept()
 
 
@@ -559,43 +545,67 @@ class Dashboard(QWidget):
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.monitor = monitor
+        self.motion = MotionController(
+            self, enabled=get_setting("animations_enabled", "1") == "1"
+        )
+        self._backdrop_attempted = False
+        self._total_context = None
+        self.setStyleSheet(dialog_style())
         self._current_tab = "daily"
         self._icon_cache = {}
+        self._icon_waiters = {}
+        self._icon_loader = IconLoader(self)
+        self._icon_loader.loaded.connect(self._on_icon_loaded)
+        self._seen_revision = -1
+        self._follow_today = True
         self._view_date = date.today()
         self._drag_pos = None
         self._build_ui()
+        self._stats_timer = QTimer(self)
+        self._stats_timer.timeout.connect(self._refresh_if_changed)
+        self._stats_timer.start(1000)
+        QApplication.instance().aboutToQuit.connect(self._icon_loader.shutdown)
 
     def _build_ui(self):
         self.setWindowTitle(APP_TITLE)
         self.setMinimumSize(520, 600)
         self.resize(600, 750)
 
-        # 外层容器（圆角 + 阴影效果通过样式实现）
+        # One material reaches the client edges; no exposed DWM-colored ring.
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(12, 12, 12, 12)
+        outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        # 内容容器
-        content = QFrame()
-        content.setStyleSheet(
-            f"QFrame{{background:{BG};border-radius:16px;}}"
-        )
-        content_lay = QVBoxLayout(content)
-        content_lay.setContentsMargins(20, 0, 20, 16)
-        content_lay.setSpacing(10)
+        # Native window chrome and the protected gray reading surface align.
+        content = GlassSurface()
+        self._content = content
+        material_lay = QVBoxLayout(content)
+        material_lay.setContentsMargins(0, 0, 0, 0)
+        self._foreground = QWidget()
+        self._foreground.setAutoFillBackground(False)
+        material_lay.addWidget(self._foreground)
+        content_lay = QVBoxLayout(self._foreground)
+        content_lay.setContentsMargins(22, 0, 22, 20)
+        content_lay.setSpacing(14)
 
         # ── 自定义标题栏 ──
         title_bar = QHBoxLayout()
-        title_bar.setContentsMargins(0, 8, 0, 4)
+        title_bar.setContentsMargins(0, 14, 0, 6)
         title_bar.setSpacing(8)
 
+        from tray import _create_tray_icon
+        brand_icon = QLabel()
+        brand_icon.setFixedSize(30, 30)
+        brand_icon.setPixmap(_create_tray_icon().pixmap(28, 28))
+        title_bar.addWidget(brand_icon)
         lbl_title = QLabel(APP_TITLE)
-        lbl_title.setFont(_font(13, True))
+        lbl_title.setFont(_font(12, True))
         lbl_title.setStyleSheet(f"color:{TEXT};")
         title_bar.addWidget(lbl_title)
+        title_bar.addStretch()
 
         self.lbl_clock = QLabel()
-        self.lbl_clock.setFont(_font(11))
+        self.lbl_clock.setFont(_font(10))
         self.lbl_clock.setStyleSheet(f"color:{GRAY};")
         self.lbl_clock.setAlignment(Qt.AlignCenter)
         title_bar.addWidget(self.lbl_clock)
@@ -603,8 +613,6 @@ class Dashboard(QWidget):
         self._clock_timer = QTimer(self)
         self._clock_timer.timeout.connect(self._update_clock)
         self._clock_timer.start(1000)
-
-        title_bar.addStretch()
 
         self.btn_min = QPushButton("─")
         self.btn_min.setFixedSize(28, 28)
@@ -628,17 +636,23 @@ class Dashboard(QWidget):
         title_bar.addWidget(self.btn_close)
         content_lay.addLayout(title_bar)
 
-        # ── Tab toggle ──
-        toggle_bar = QHBoxLayout()
-        toggle_bar.setAlignment(Qt.AlignCenter)
-        toggle_bar.setSpacing(4)
+        # A restrained segmented control, without a solid blue block.
+        tab_rail = QFrame()
+        tab_rail.setObjectName("tabRail")
+        tab_rail.setStyleSheet(
+            "QFrame#tabRail{background:rgba(190,196,204,100);"
+            "border:1px solid rgba(183,189,196,160);border-radius:15px;}"
+        )
+        toggle_bar = QHBoxLayout(tab_rail)
+        toggle_bar.setContentsMargins(4, 4, 4, 4)
+        toggle_bar.setSpacing(3)
         self.btn_daily = QPushButton("今日")
-        self.btn_weekly = QPushButton("本周")
+        self.btn_weekly = QPushButton("近7天")
         self.btn_settings = QPushButton("设置")
         for btn in (self.btn_daily, self.btn_weekly, self.btn_settings):
             btn.setCursor(Qt.PointingHandCursor)
-            btn.setFixedHeight(32)
-            btn.setMinimumWidth(64)
+            btn.setFixedHeight(34)
+            btn.setMinimumWidth(82)
             btn.setStyleSheet(
                 f"QPushButton{{background:transparent;color:{GRAY};border:none;"
                 f"border-radius:8px;padding:0 16px;font-size:13px;}}"
@@ -650,23 +664,36 @@ class Dashboard(QWidget):
         toggle_bar.addWidget(self.btn_daily)
         toggle_bar.addWidget(self.btn_weekly)
         toggle_bar.addWidget(self.btn_settings)
-        content_lay.addLayout(toggle_bar)
+        tab_center = QHBoxLayout()
+        tab_center.addStretch()
+        tab_center.addWidget(tab_rail)
+        tab_center.addStretch()
+        content_lay.addLayout(tab_center)
+
+        # One stable, transparent host lets page snapshots move while the
+        # shared blue material and navigation stay in place.
+        self.page_host = QWidget()
+        self.page_host.setAutoFillBackground(False)
+        page_lay = QVBoxLayout(self.page_host)
+        page_lay.setContentsMargins(0, 0, 0, 0)
+        page_lay.setSpacing(0)
+        content_lay.addWidget(self.page_host, 1)
 
         # ── Stats container (hero + actions + charts + list) ──
         self.stats_container = QWidget()
         stats_lay = QVBoxLayout(self.stats_container)
         stats_lay.setContentsMargins(0, 0, 0, 0)
-        stats_lay.setSpacing(10)
+        stats_lay.setSpacing(14)
 
         # ── Hero card ──
         self.hero_card = _Card()
         hero_lay = QVBoxLayout(self.hero_card)
-        hero_lay.setContentsMargins(20, 16, 20, 16)
+        hero_lay.setContentsMargins(20, 18, 20, 18)
         hero_lay.setSpacing(2)
 
         top_row = QHBoxLayout()
         self.lbl_title = QLabel("屏幕使用时间")
-        self.lbl_title.setFont(_font(12, True))
+        self.lbl_title.setFont(_font(11))
         self.lbl_title.setStyleSheet(f"color:{GRAY};")
         top_row.addWidget(self.lbl_title)
         top_row.addStretch()
@@ -695,11 +722,11 @@ class Dashboard(QWidget):
         left_col = QVBoxLayout()
         left_col.setAlignment(Qt.AlignCenter)
         self.lbl_day = QLabel()
-        self.lbl_day.setFont(_font(18, True))
+        self.lbl_day.setFont(_font(16, True))
         self.lbl_day.setStyleSheet(f"color:{TEXT};")
         self.lbl_day.setAlignment(Qt.AlignCenter)
         self.lbl_date = QLabel()
-        self.lbl_date.setFont(_font(12))
+        self.lbl_date.setFont(_font(10))
         self.lbl_date.setStyleSheet(f"color:{GRAY};")
         self.lbl_date.setAlignment(Qt.AlignCenter)
         left_col.addWidget(self.lbl_day)
@@ -721,7 +748,7 @@ class Dashboard(QWidget):
         mid_row.addStretch()
         self.lbl_total = QLabel()
         self.lbl_total.setFont(_font(28, True))
-        self.lbl_total.setStyleSheet(f"color:{ACCENT};")
+        self.lbl_total.setStyleSheet(f"color:{TEXT};")
         self.lbl_total.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         mid_row.addWidget(self.lbl_total)
         hero_lay.addLayout(mid_row)
@@ -749,7 +776,14 @@ class Dashboard(QWidget):
         act_bar.addWidget(self.btn_clear)
         act_bar.addWidget(self.btn_ignore)
         act_bar.addStretch()
+        self.btn_clear.setStyleSheet(button_style("quiet"))
+        self.btn_ignore.setStyleSheet(button_style("quiet"))
         stats_lay.addLayout(act_bar)
+        self.lbl_status = QLabel()
+        self.lbl_status.setWordWrap(True)
+        self.lbl_status.setStyleSheet("color:#C2410C;font-size:11px;")
+        self.lbl_status.hide()
+        stats_lay.addWidget(self.lbl_status)
 
         # ── Bar chart (weekly) ──
         self.chart_card = _Card()
@@ -780,11 +814,11 @@ class Dashboard(QWidget):
         # ── App list card ──
         list_card = _Card()
         list_lay = QVBoxLayout(list_card)
-        list_lay.setContentsMargins(0, 10, 0, 10)
+        list_lay.setContentsMargins(6, 14, 6, 12)
         list_lay.setSpacing(0)
 
         self.lbl_list_title = QLabel("  应用使用排行")
-        self.lbl_list_title.setFont(_font(11, True))
+        self.lbl_list_title.setFont(_font(10, True))
         self.lbl_list_title.setStyleSheet(f"color:{GRAY};padding:0 14px;")
         list_lay.addWidget(self.lbl_list_title)
 
@@ -802,20 +836,33 @@ class Dashboard(QWidget):
         self.list_layout.setSpacing(1)
         self.list_layout.addStretch()
         scroll.setWidget(self.list_container)
+        scroll.viewport().setAutoFillBackground(False)
+        self.list_container.setAutoFillBackground(False)
         list_lay.addWidget(scroll)
 
         stats_lay.addWidget(list_card, 1)
 
         # Add stats container to content
-        content_lay.addWidget(self.stats_container)
+        page_lay.addWidget(self.stats_container)
 
         # ── Settings page ──
         self.settings_widget = self._build_settings_page()
         self.settings_widget.hide()
-        content_lay.addWidget(self.settings_widget)
+        page_lay.addWidget(self.settings_widget)
 
         outer.addWidget(content)
         self._switch_tab("daily")
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._backdrop_attempted:
+            self._content.set_glass_active(apply_backdrop(self))
+            self._backdrop_attempted = True
+        self.motion.enter(self._foreground)
+
+    def hideEvent(self, event):
+        self.motion.finish()
+        super().hideEvent(event)
 
     # ── 窗口拖动 ──────────────────────────────────────────────
 
@@ -847,10 +894,17 @@ class Dashboard(QWidget):
         priv_title.setFont(_font(13, True))
         priv_title.setStyleSheet(f"color:{TEXT};")
         priv_lay.addWidget(priv_title)
+        self.chk_save_title = QCheckBox("保存窗口标题（可能包含文档名和网页标题）")
+        self.chk_save_title.setChecked(get_setting("save_window_title", "0") == "1")
+        self.chk_save_title.toggled.connect(
+            lambda enabled: set_setting("save_window_title", "1" if enabled else "0")
+        )
+        priv_lay.addWidget(self.chk_save_title)
+
 
         items = [
             ("✓", "所有数据仅存储在本地，不上传至任何服务器"),
-            ("✓", "不收集任何个人信息、键盘输入或屏幕截图"),
+            ("✓", "不记录键盘输入或屏幕截图；窗口标题仅在启用后保存"),
             ("✓", "不联网，无任何网络请求"),
             ("✓", "关闭软件后不会在后台运行任何数据采集"),
         ]
@@ -882,9 +936,10 @@ class Dashboard(QWidget):
         idle_title.setStyleSheet(f"color:{TEXT};")
         idle_lay.addWidget(idle_title)
 
-        idle_desc = QLabel("当鼠标和键盘无操作超过设定时间，自动暂停计时")
+        idle_desc = QLabel("无操作达到设定时间后停止计时；阈值以内仍计入使用时间")
         idle_desc.setFont(_font(11))
         idle_desc.setStyleSheet(f"color:{GRAY};")
+        idle_desc.setWordWrap(True)
         idle_lay.addWidget(idle_desc)
 
         current_idle = int(get_setting("idle_threshold", "300"))
@@ -953,23 +1008,47 @@ class Dashboard(QWidget):
 
         lay.addWidget(auto_card)
 
+        motion_card = _Card()
+        motion_lay = QVBoxLayout(motion_card)
+        motion_lay.setContentsMargins(20, 18, 20, 18)
+        motion_lay.setSpacing(8)
+        title = QLabel("界面动效")
+        title.setFont(_font(13, True))
+        motion_lay.addWidget(title)
+        self.chk_animations = QCheckBox("开启界面动画")
+        self.chk_animations.setChecked(self.motion.enabled)
+        self.chk_animations.toggled.connect(self._on_motion_toggled)
+        motion_lay.addWidget(self.chk_animations)
+        note = QLabel("窗口淡入与轻微缩放，页面滑动过渡；关闭后直接显示内容。")
+        note.setFont(_font(10))
+        note.setStyleSheet(f"color:{GRAY};")
+        note.setWordWrap(True)
+        motion_lay.addWidget(note)
+        lay.addWidget(motion_card)
         lay.addStretch()
-        return widget
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(widget)
+        scroll.setStyleSheet(
+            "QScrollArea,QScrollArea>QWidget>QWidget{background:transparent;border:0;}"
+            "QScrollBar:vertical{background:transparent;width:5px;}"
+            f"QScrollBar::handle:vertical{{background:{BORDER};border-radius:2px;}}"
+            "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}"
+        )
+        scroll.viewport().setAutoFillBackground(False)
+        widget.setAutoFillBackground(False)
+        return scroll
+
+    def _on_motion_toggled(self, enabled):
+        set_setting("animations_enabled", "1" if enabled else "0")
+        self.motion.set_enabled(enabled)
 
     def _update_idle_preset_style(self, current_secs):
         for btn in self._idle_presets:
-            secs = btn.property("idle_secs")
-            if secs == current_secs:
-                btn.setStyleSheet(
-                    f"QPushButton{{background:{ACCENT};color:white;border:none;"
-                    f"border-radius:8px;padding:0 14px;font-size:11px;}}"
-                )
-            else:
-                btn.setStyleSheet(
-                    f"QPushButton{{background:{CARD};color:{GRAY};border:none;"
-                    f"border-radius:8px;padding:0 14px;font-size:11px;}}"
-                    f"QPushButton:hover{{background:{HOVER};color:{TEXT};}}"
-                )
+            btn.setStyleSheet(button_style(
+                "tab", active=btn.property("idle_secs") == current_secs
+            ))
 
     def _on_idle_preset(self, btn):
         secs = btn.property("idle_secs")
@@ -993,23 +1072,29 @@ class Dashboard(QWidget):
             else:
                 disable_autostart()
             set_setting("autostart", "1" if checked else "0")
-        except Exception:
-            pass
+        except Exception as exc:
+            from autostart import is_autostart_enabled
+            self.chk_autostart.blockSignals(True)
+            self.chk_autostart.setChecked(is_autostart_enabled())
+            self.chk_autostart.blockSignals(False)
+            QMessageBox.warning(self, "设置失败", f"无法修改开机自启：{exc}")
 
     # ── Tab switch ────────────────────────────────────────────
 
     def _switch_tab(self, tab):
+        previous_tab = self._current_tab
+        changed = tab != previous_tab
+        previous = self.motion.capture(self.page_host) if changed else None
         self._current_tab = tab
         self._view_date = date.today()
-        active_style = (
-            f"QPushButton{{background:{ACCENT};color:white;border:none;"
-            f"border-radius:8px;padding:0 16px;font-size:13px;font-weight:bold;}}"
-        )
-        inactive_style = (
-            f"QPushButton{{background:transparent;color:{GRAY};border:none;"
-            f"border-radius:8px;padding:0 16px;font-size:13px;}}"
-            f"QPushButton:hover{{background:{HOVER};}}"
-        )
+        self._follow_today = True
+        if tab == "settings":
+            from autostart import is_autostart_enabled
+            self.chk_autostart.blockSignals(True)
+            self.chk_autostart.setChecked(is_autostart_enabled())
+            self.chk_autostart.blockSignals(False)
+        active_style = button_style("navigation", active=True)
+        inactive_style = button_style("navigation")
 
         for btn in (self.btn_daily, self.btn_weekly, self.btn_settings):
             btn.setStyleSheet(inactive_style)
@@ -1030,10 +1115,16 @@ class Dashboard(QWidget):
         if show_stats:
             self._refresh()
         self._update_pause_button()
+        if changed:
+            self.page_host.layout().activate()
+            tab_order = {"daily": 0, "weekly": 1, "settings": 2}
+            direction = 1 if tab_order[tab] > tab_order[previous_tab] else -1
+            self.motion.slide(self.page_host, previous, direction=direction)
 
     # ── 导航 ──────────────────────────────────────────────────
 
     def _prev_period(self):
+        self._follow_today = False
         if self._current_tab == "daily":
             self._view_date -= timedelta(days=1)
         elif self._current_tab == "weekly":
@@ -1050,13 +1141,12 @@ class Dashboard(QWidget):
             new_date = self._view_date + timedelta(days=7)
             if new_date <= today:
                 self._view_date = new_date
+        self._follow_today = self._view_date == today
         self._refresh()
 
     def _update_arrow_state(self):
         today = date.today()
         is_today = self._view_date >= today
-        if self._current_tab == "weekly":
-            is_today = self._view_date + timedelta(days=6) >= today
         self.btn_next.setEnabled(not is_today)
         if is_today:
             self.btn_next.setStyleSheet(
@@ -1072,7 +1162,21 @@ class Dashboard(QWidget):
 
     # ── Refresh ───────────────────────────────────────────────
 
+    def _refresh_if_changed(self):
+        if not self.isVisible():
+            return
+        error = self.monitor.last_error if self.monitor else None
+        self.lbl_status.setText(error or "")
+        self.lbl_status.setVisible(bool(error))
+        if self._follow_today and self._view_date != date.today():
+            self._view_date = date.today()
+            self._refresh()
+        elif self.monitor and self.monitor.revision != self._seen_revision:
+            self._refresh()
+
     def _refresh(self):
+        if self.monitor:
+            self._seen_revision = self.monitor.revision
         if self._current_tab == "daily":
             self._refresh_daily()
         elif self._current_tab == "weekly":
@@ -1090,7 +1194,7 @@ class Dashboard(QWidget):
         self.lbl_day.setText("今日" if is_today else _CN_DAY.get(d.weekday(), ""))
         self.lbl_date.setText(f"{d.year}年{d.month}月{d.day}日")
 
-        self.lbl_total.setText(format_duration_short(total))
+        self._set_total(total)
         self.lbl_apps.setText(f"{len(stats)} 个应用")
         self._populate_list(stats, total)
         self.hourly_chart.set_data(hourly)
@@ -1105,19 +1209,27 @@ class Dashboard(QWidget):
         week_total = sum(d["total_seconds"] for d in week_stats)
 
         is_this_week = week_end >= date.today()
-        self.lbl_day.setText("本周" if is_this_week else "本周")
+        self.lbl_day.setText("近7天")
         self.lbl_date.setText(f"{week_start.month}月{week_start.day}日 - {week_end.month}月{week_end.day}日")
-        self.lbl_total.setText(format_duration_short(week_total))
+        self._set_total(week_total)
         self.lbl_apps.setText(f"{len(app_stats)} 个应用")
 
         self.bar_chart.set_data(week_stats, week_end.isoformat())
         self._populate_list(app_stats, week_total)
         self._update_arrow_state()
 
+    def _set_total(self, total):
+        context = (self._current_tab, self._view_date)
+        animate = context == self._total_context
+        self.motion.count(self.lbl_total, total, format_duration_short, animate=animate)
+        self._total_context = context
+
     def _populate_list(self, stats, total):
+        self._icon_waiters = {}
         while self.list_layout.count() > 1:
             item = self.list_layout.takeAt(0)
             if item.widget():
+                item.widget().hide()
                 item.widget().deleteLater()
 
         if not stats:
@@ -1126,6 +1238,7 @@ class Dashboard(QWidget):
             lbl.setFont(_font(13))
             lbl.setStyleSheet(f"color:{MUTED};padding:40px;")
             self.list_layout.insertWidget(0, lbl)
+            lbl.show()
             return
 
         for i, s in enumerate(stats):
@@ -1135,46 +1248,52 @@ class Dashboard(QWidget):
                 s["app_name"], s["display_name"],
                 s["total_seconds"], pct, color, s.get("exe_path", ""))
             self.list_layout.insertWidget(self.list_layout.count() - 1, row)
+            row.show()
 
     def _make_row(self, app_name, display_name, seconds, pct, color,
                   exe_path=""):
         row = QFrame()
+        row.setObjectName("appRow")
         row.setStyleSheet(
-            f"QFrame{{background:transparent;border:none;border-radius:8px;}}"
-            f"QFrame:hover{{background:{HOVER};}}"
+            "QFrame#appRow{background:transparent;border:0;border-radius:10px;}"
+            f"QFrame#appRow:hover{{background:{HOVER};}}"
         )
         lay = QHBoxLayout(row)
-        lay.setContentsMargins(10, 4, 10, 4)
+        lay.setContentsMargins(12, 9, 12, 9)
         lay.setSpacing(6)
 
         # Icon
         icon_lbl = QLabel()
         icon_lbl.setFixedSize(20, 20)
-        pil_img = get_icon(
-            app_name, display_name, size=20, exe_path=exe_path
-        )
-        px = _pil_to_pixmap(pil_img, 20)
-        icon_lbl.setPixmap(px)
+        key = f"{app_name}|{exe_path}"
+        if key in self._icon_cache:
+            icon_lbl.setPixmap(self._icon_cache[key])
+        else:
+            icon_lbl.setText((display_name or app_name)[:1])
+            self._icon_waiters.setdefault(key, []).append(icon_lbl)
+            self._icon_loader.request(app_name, display_name, exe_path)
         lay.addWidget(icon_lbl)
 
         # Name + bar
         mid = QVBoxLayout()
         mid.setSpacing(2)
         name_lbl = QLabel(display_name)
-        name_lbl.setFont(_font(11))
+        name_lbl.setFont(_font(10))
+        name_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        name_lbl.setToolTip(display_name)
         name_lbl.setStyleSheet(f"color:{TEXT};")
         mid.addWidget(name_lbl)
 
-        bar_bg = QFrame()
-        bar_bg.setFixedHeight(3)
-        bar_bg.setStyleSheet(f"background:{CHART_BG};border-radius:1px;")
-        bar_fg = QFrame(bar_bg)
-        bar_fg.setFixedHeight(3)
-        frac = max(0.005, pct / 100)
-        bar_fg.setFixedWidth(max(2, int(bar_bg.width() * frac)))
-        bar_fg.setStyleSheet(f"background:{color};border-radius:1px;")
-        bar_fg.resize(max(2, int(300 * frac)), 3)
-        mid.addWidget(bar_bg)
+        bar = QProgressBar()
+        bar.setRange(0, 10000)
+        bar.setValue(max(0, min(10000, round(pct * 100))))
+        bar.setTextVisible(False)
+        bar.setFixedHeight(4)
+        bar.setStyleSheet(
+            f"QProgressBar{{border:0;background:{CHART_BG};border-radius:2px;}}"
+            f"QProgressBar::chunk{{background:{color};border-radius:2px;}}"
+        )
+        mid.addWidget(bar)
 
         lay.addLayout(mid, 1)
 
@@ -1182,7 +1301,7 @@ class Dashboard(QWidget):
         right = QVBoxLayout()
         right.setSpacing(2)
         time_lbl = QLabel(format_duration_short(seconds))
-        time_lbl.setFont(_font(11, True))
+        time_lbl.setFont(_font(10, True))
         time_lbl.setStyleSheet(f"color:{TEXT};")
         time_lbl.setAlignment(Qt.AlignRight)
         pct_lbl = QLabel(f"{pct:.1f}%")
@@ -1192,8 +1311,36 @@ class Dashboard(QWidget):
         right.addWidget(time_lbl)
         right.addWidget(pct_lbl)
         lay.addLayout(right)
+        detail_btn = QPushButton("查看时段")
+        detail_btn.setCursor(Qt.PointingHandCursor)
+        detail_btn.setStyleSheet(button_style("quiet"))
+        detail_btn.clicked.connect(
+            lambda checked=False, name=app_name: self._show_app_details(name)
+        )
+        lay.addWidget(detail_btn)
 
         return row
+
+    def _on_icon_loaded(self, key, image):
+        self._icon_loader.acknowledge(key)
+        pixmap = _pil_to_pixmap(image, 20)
+        self._icon_cache[key] = pixmap
+        for label in self._icon_waiters.pop(key, []):
+            try:
+                label.setPixmap(pixmap)
+            except RuntimeError:
+                pass
+
+    def _show_app_details(self, app_name):
+        from app_details import AppDetailsDialog
+        dialog = AppDetailsDialog(
+            app_name, self._view_date.isoformat(), self.monitor, self
+        )
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+
 
     # ── Actions ───────────────────────────────────────────────
 
@@ -1207,33 +1354,30 @@ class Dashboard(QWidget):
         self._update_pause_button()
 
     def _update_pause_button(self):
-        if self.monitor and self.monitor.is_paused:
-            self.btn_pause.setText("继续统计")
-            self.btn_pause.setStyleSheet(
-                f"QPushButton{{background:{ACCENT};color:white;border:none;"
-                f"border-radius:8px;padding:0 14px;font-size:12px;}}")
-        else:
-            self.btn_pause.setText("暂停统计")
-            self.btn_pause.setStyleSheet(
-                f"QPushButton{{background:{CARD};color:{GRAY};border:none;"
-                f"border-radius:8px;padding:0 14px;font-size:12px;}}"
-                f"QPushButton:hover{{color:{TEXT};}}")
+        paused = bool(self.monitor and self.monitor.is_paused)
+        self.btn_pause.setText("继续统计" if paused else "暂停统计")
+        self.btn_pause.setStyleSheet(button_style("primary" if paused else "secondary"))
 
     def _clear_data(self):
         ret = QMessageBox.question(
             self, "确认清空", "确定要清空所有统计数据吗？此操作不可恢复。",
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if ret == QMessageBox.Yes:
-            clear_all_data()
-            self._refresh()
+            try:
+                if self.monitor:
+                    self.monitor.clear_data()
+                else:
+                    clear_all_data()
+                self._refresh()
+            except Exception as exc:
+                QMessageBox.warning(self, "清空失败", str(exc))
 
     def _show_ignore_dialog(self):
         dlg = QDialog(self)
         dlg.setWindowTitle("忽略列表")
         dlg.setMinimumWidth(320)
         dlg.setStyleSheet(
-            f"QDialog{{background:{BG};}}"
-            f"QLabel{{color:{TEXT};font-size:13px;}}"
+            dialog_style()
         )
 
         lay = QVBoxLayout(dlg)
@@ -1243,8 +1387,16 @@ class Dashboard(QWidget):
         lbl.setFont(_font(13))
         lay.addWidget(lbl)
 
-        all_stats = get_stats()
+        all_stats = [
+            {"app_name": name, "display_name": get_display_name(name)}
+            for name in get_known_apps()
+        ]
         ignored = get_ignored_apps()
+        app_scroll = QScrollArea()
+        app_scroll.setWidgetResizable(True)
+        app_content = QWidget()
+        app_layout = QVBoxLayout(app_content)
+        dlg.resize(420, 480)
         for s in all_stats:
             cb = QLabel(s["display_name"])
             cb.setFont(_font(13))
@@ -1254,7 +1406,7 @@ class Dashboard(QWidget):
             toggle_btn.setFixedHeight(28)
             toggle_btn.setStyleSheet(
                 f"QPushButton{{background:{RED if is_ignored else CARD};"
-                f"color:white;border:none;border-radius:6px;"
+                f"color:{'white' if is_ignored else TEXT};border:none;border-radius:6px;"
                 f"padding:0 12px;font-size:12px;}}")
             row = QHBoxLayout()
             row.addWidget(cb)
@@ -1263,8 +1415,11 @@ class Dashboard(QWidget):
 
             def make_toggle(name, btn, is_ign):
                 def toggle():
+                    nonlocal is_ign
+                    is_ign = name.lower() in get_ignored_apps()
                     if is_ign:
                         remove_ignored_app(name)
+                        is_ign = False
                         btn.setText("忽略")
                         btn.setStyleSheet(
                             f"QPushButton{{background:{CARD};color:{TEXT};"
@@ -1272,6 +1427,7 @@ class Dashboard(QWidget):
                             f"padding:0 12px;font-size:12px;}}")
                     else:
                         add_ignored_app(name)
+                        is_ign = True
                         btn.setText("已忽略")
                         btn.setStyleSheet(
                             f"QPushButton{{background:{RED};color:white;"
@@ -1280,7 +1436,10 @@ class Dashboard(QWidget):
                 return toggle
 
             toggle_btn.clicked.connect(make_toggle(cb_name, toggle_btn, is_ignored))
-            lay.addLayout(row)
+            app_layout.addLayout(row)
+        app_layout.addStretch()
+        app_scroll.setWidget(app_content)
+        lay.addWidget(app_scroll)
 
         btn_box = QPushButton("关闭")
         btn_box.setStyleSheet(
@@ -1290,4 +1449,7 @@ class Dashboard(QWidget):
         btn_box.clicked.connect(dlg.close)
         lay.addWidget(btn_box, alignment=Qt.AlignCenter)
 
-        dlg.exec()
+        try:
+            dlg.exec()
+        finally:
+            dlg.deleteLater()

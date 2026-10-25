@@ -1,0 +1,962 @@
+Qt / PySide / Shiboken 6.8.3 third-party attribution notices
+
+Copied from official v6.8.3 qt_attribution.json files. This is a conservative source-module superset; entries used only by examples, build tools, tests or other platforms do not assert that those components are included in this Windows application. Original copyright and license text files accompany this index.
+
+============================================================================
+Selected Material Icons
+Attribution source: pyside/examples/demos/colorpaletteclient/icons/qt_attribution.json
+Id: colorpaletteclient
+QDocModule: qtdoc
+QtUsage: Used in Color Palette Client example in QtDoc
+QtParts: examples
+Homepage: https://fonts.google.com/icons
+License: Apache License Version 2.0
+LicenseId: Apache-2.0
+Copyright: Copyright 2018 Google, Inc. All Rights Reserved.
+
+============================================================================
+Marked (WebEngine Markdown Editor example)
+Attribution source: pyside/examples/webenginewidgets/markdowneditor/resources/3rdparty/qt_attribution.json
+Id: markdowneditor-marked
+QDocModule: qtwebengine
+QtUsage: Marked is used in the WebEngine MarkDown Editor example
+QtParts: examples
+Version: 0.4.0
+Homepage: https://github.com/chjj/marked
+DownloadLocation: https://github.com/markedjs/marked/blob/0.4.0/lib/marked.js
+License: MIT License
+LicenseId: MIT
+LicenseFile: MARKED-LICENSE.txt
+Copyright: Copyright (c) 2011-2018, Christopher Jeffrey
+
+============================================================================
+Markdown.css (WebEngine Markdown Editor example)
+Attribution source: pyside/examples/webenginewidgets/markdowneditor/resources/3rdparty/qt_attribution.json
+Id: markdowneditor-markdowncss
+QDocModule: qtwebengine
+QtUsage: markdown.css is used in the WebEngine MarkDown Editor example
+QtParts: examples
+Version: 188530e4b5d020d7e237fc6b26be13ebf4a8def3
+Homepage: https://kevinburke.bitbucket.io/markdowncss/
+DownloadLocation: https://bitbucket.org/kevinburke/markdowncss/src/188530e4b5d020d7e237fc6b26be13ebf4a8def3/markdown.css
+License: Apache License 2.0
+LicenseId: Apache-2.0
+LicenseFile: MARKDOWN-LICENSE.txt
+Copyright: Copyright 2011 Kevin Burke
+    Copyright Twitter Inc.
+
+============================================================================
+Tango Icon Library
+Attribution source: pyside/examples/webenginewidgets/simplebrowser/data/3rdparty/qt_attribution.json
+Id: simplebrowser-tango
+QDocModule: qtwebengine
+QtUsage: Used in WebEngine SimpleBrowser example.
+QtParts: examples
+Version: 0.8.90
+Homepage: http://tango.freedesktop.org/Tango_Icon_Library
+DownloadLocation: http://tango.freedesktop.org/releases/tango-icon-theme-0.8.90.tar.gz
+License: Public Domain
+LicenseId: urn:dje:license:public-domain
+LicenseFile: COPYING
+Copyright: Ulisse Perusin <uli.peru@gmail.com>
+Steven Garrity <sgarrity@silverorange.com>
+Lapo Calamandrei <calamandrei@gmail.com>
+Ryan Collier <rcollier@novell.com>
+Rodney Dawes <dobey@novell.com>
+Andreas Nilsson <nisses.mail@home.se>
+Tuomas Kuosmanen <tigert@tigert.com>
+Garrett LeSage <garrett@novell.com>
+Jakub Steiner <jimmac@novell.com>
+
+============================================================================
+Python
+Attribution source: pyside/sources/shiboken6/libshiboken/qt_attribution.json
+Id: python
+QDocModule: QtForPython
+QtUsage: Used for Qt for Python in the signature extension.
+Version: 3.7.0
+Homepage: http://www.python.org/
+License: PSF LICENSE AGREEMENT FOR PYTHON 3.7.0
+LicenseFile: bufferprocs_py37.h
+Copyright: 漏 Copyright 2001-2018, Python Software Foundation.
+
+============================================================================
+Python
+Attribution source: pyside/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/qt_attribution.json
+Id: python
+QDocModule: QtForPython
+QtUsage: Used for Qt for Python in the signature extension.
+Version: 3.7.0
+Homepage: http://www.python.org/
+License: Python License 2.0
+LicenseId: Python-2.0
+LicenseFile: PSF-3.7.0.txt
+Copyright: 漏 Copyright 2001-2018, Python Software Foundation.
+
+============================================================================
+extra-cmake-modules
+Attribution source: qtbase/cmake/3rdparty/extra-cmake-modules/qt_attribution.json
+Id: extra-cmake-modules
+QDocModule: qtcore
+QtUsage: Used as part of the build system.
+Version: 5.84.0
+Homepage: https://api.kde.org/ecm/
+License: BSD-3-Clause
+LicenseId: BSD-3-Clause
+LicenseFile: COPYING-CMAKE-SCRIPTS
+Copyright: Copyright 漏 2011-2018 The KDE community
+
+============================================================================
+KWin
+Attribution source: qtbase/cmake/3rdparty/kwin/qt_attribution.json
+Id: kwin
+QDocModule: qtcore
+QtUsage: Used as part of the build system.
+Version: 5.13.4
+Homepage: https://www.kde.org/
+License: BSD-3-Clause
+LicenseId: BSD-3-Clause
+LicenseFile: COPYING-CMAKE-SCRIPTS
+Copyright: Copyright 2014 Alex Merry <alex.merry@kde.org>
+Copyright 2014 Martin Gr盲脽lin <mgraesslin@kde.org>,
+Copyright (c) 2006,2007 Laurent Montel, <montel@kde.org>
+
+============================================================================
+libdus-1 headers
+Attribution source: qtbase/src/dbus/qt_attribution.json
+Id: libdbus-1-headers
+QDocModule: qtdbus
+QtUsage: Qt D-Bus uses constants and typedefs from libdbus-1 headers.
+Version: dbus-1.13.12
+Homepage: https://www.freedesktop.org/wiki/Software/dbus/
+License: Academic Free License v2.1, or GNU General Public License v2.0 or later
+LicenseId: AFL-2.1 OR GPL-2.0-or-later
+LicenseFile: LIBDBUS-1-LICENSE.txt
+Copyright: Copyright (C) 2002, 2003 CodeFactory AB
+Copyright (C) 2004, 2005 Red Hat, Inc.
+
+============================================================================
+Native Style for Android
+Attribution source: qtbase/src/3rdparty/android/qt_attribution.json
+Id: android-native-style
+QDocModule: qtgui
+QtUsage: Used in Android platform plugin.
+License: Apache License 2.0
+LicenseId: Apache-2.0
+LicenseFile: LICENSE
+Copyright: Copyright (C) 2005 The Android Open Source Project
+
+============================================================================
+BLAKE2 (reference implementation)
+Attribution source: qtbase/src/3rdparty/blake2/qt_attribution.json
+Id: blake2
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash).
+Version: ed1974ea83433eba7b2d95c5dcd9ac33cb847913
+Homepage: https://blake2.net/
+DownloadLocation: https://github.com/BLAKE2/BLAKE2/tree/ed1974ea83433eba7b2d95c5dcd9ac33cb847913
+License: Creative Commons Zero v1.0 Universal or Apache License 2.0
+LicenseId: CC0-1.0 OR Apache-2.0
+LicenseFile: COPYING
+Copyright: Copyright 2012, Samuel Neves <sneves@dei.uc.pt>
+
+============================================================================
+D3D12 Memory Allocator
+Attribution source: qtbase/src/3rdparty/D3D12MemoryAllocator/qt_attribution.json
+Id: d3d12memoryallocator
+QDocModule: qtgui
+QtUsage: Memory management for the D3D12 backend of QRhi.
+Version: f128d39b7a95b4235bd228d231646278dc6c24b2
+Homepage: https://github.com/GPUOpen-LibrariesAndSDKs/D3D12MemoryAllocator
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE.txt
+Copyright: Copyright (c) 2019-2022 Advanced Micro Devices, Inc. All rights reserved.
+
+============================================================================
+Efficient Binary-Decimal and Decimal-Binary Conversion Routines for IEEE Doubles
+Attribution source: qtbase/src/3rdparty/double-conversion/qt_attribution.json
+Id: doubleconversion
+QDocModule: qtcore
+QtUsage: Used in Qt Core. Configure with -system-doubleconversion or -no-doubleconversion to avoid.
+Version: 3.3.0
+Homepage: https://github.com/google/double-conversion
+DownloadLocation: https://github.com/google/double-conversion/releases/tag/v3.3.0
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: LICENSE
+Copyright: Copyright 2006-2012, the V8 project authors
+
+============================================================================
+Easing Equations by Robert Penner
+Attribution source: qtbase/src/3rdparty/easing/qt_attribution.json
+Id: easing
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QEasingCurve).
+Homepage: http://robertpenner.com/easing/
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: LICENSE
+Copyright: Copyright (c) 2001 Robert Penner
+
+============================================================================
+forkfd
+Attribution source: qtbase/src/3rdparty/forkfd/qt_attribution.json
+Id: forkfd
+QDocModule: qtcore
+QtUsage: Used on most Unix platforms in Qt Core.
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE
+Copyright: Copyright (C) 2016 Intel Corporation
+Copyright (C) 2015 Klar盲lvdalens Datakonsult AB, a KDAB Group company, info@kdab.com
+
+============================================================================
+Freetype 2
+Attribution source: qtbase/src/3rdparty/freetype/qt_attribution.json
+Id: freetype
+QDocModule: qtgui
+QtUsage: Optionally used in Qt GUI and platform plugins. Configure with -no-freetype, or -system-freetype to avoid.
+Version: 2.13.3
+Homepage: http://www.freetype.org
+DownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.gz
+License: Freetype Project License or GNU General Public License v2.0 only
+LicenseId: FTL OR GPL-2.0-only
+LicenseFile: LICENSE.txt
+Copyright: Copyright (c) 2007-2014 Adobe Systems Incorporated
+Copyright (c) 2004-2024 Albert Chin-A-Young
+Copyright (c) 2018-2024 Armin Hasitzka, David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2000 Computing Research Labs, New Mexico State University
+Copyright (c) 1996-2024 David Turner, Robert Wilhelm, Dominik R枚ttsches, and Werner Lemberg
+Copyright (c) 2004-2024 David Turner, Robert Wilhelm, Werner Lemberg and George Williams
+Copyright (c) 2022-2024 David Turner, Robert Wilhelm, Werner Lemberg, and Moazin Khatti
+Copyright (c) 2008-2024 David Turner, Robert Wilhelm, Werner Lemberg, and suzuki toshiya
+Copyright (c) 2003-2024 David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2005-2024 David Turner
+Copyright (c) 2007-2024 Derek Clegg and Michael Toftdal
+Copyright (c) 2007 Dmitry Timoshkov for Codeweavers
+Copyright (c) 2001-2015 Francesco Zappa Nardelli
+Copyright (c) 2005, 2007, 2008, 2013 George Williams
+Copyright (c) 2013-2024 Google, Inc. Google Author(s) Behdad Esfahbod and Stuart Gill
+Copyright (c) 2013-2022 Google, Inc.
+Copyright (c) 2003 Huw D M Davies for Codeweavers
+Copyright (c) 2010-2024 Joel Klinghed
+Copyright (c) 1996-2024 Just van Rossum, David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2003-2024 Masatake YAMATO and Redhat K.K.
+Copyright (c) 2004-2024 Masatake YAMATO, Redhat K.K, David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2019-2024 Nikhil Ramakrishnan, David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2009-2024 Oran Agra and Mickey Gabel
+Copyright (c) 2007-2024 Rahul Bhalerao <rahul.bhalerao@redhat.com>
+Copyright (c) 2002-2024 Roberto Alameda
+Copyright (c) 2015-2024 Werner Lemberg
+Copyright (c) 2004-2024 suzuki toshiya, Masatake YAMATO, Red Hat K.K., David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2019 nyorain
+Copyright (c) 2022-2024 David Turner, Robert Wilhelm, Werner Lemberg, George Williams, and Dominik R枚ttsches
+Copyright (C) 2009, 2023  Red Hat, Inc.
+
+============================================================================
+Freetype 2 - zlib
+Attribution source: qtbase/src/3rdparty/freetype/qt_attribution.json
+Id: freetype-zlib
+QDocModule: qtgui
+QtUsage: Optionally used in Qt GUI and platform plugins. Configure with -no-freetype, or -system-freetype to avoid.
+Homepage: http://www.freetype.org
+License: zlib License
+LicenseId: Zlib
+LicenseFile: ZLIB-LICENSE.txt
+Copyright: Copyright (C) 1995-2023 Jean-loup Gailly and Mark Adler
+
+============================================================================
+Freetype 2 - Bitmap Distribution Format (BDF) support
+Attribution source: qtbase/src/3rdparty/freetype/qt_attribution.json
+Id: freetype-bdf
+QDocModule: qtgui
+QtUsage: Optionally used in Qt GUI and platform plugins. Configure with -no-freetype, or -system-freetype to avoid.
+Homepage: http://www.freetype.org
+License: MIT License
+LicenseId: MIT
+LicenseFile: BDF-LICENSE.txt
+Copyright: Copyright (c) 2000 Computing Research Labs, New Mexico State University
+Copyright (c) 2001-2014 Francesco Zappa Nardelli
+
+============================================================================
+Freetype 2 - Portable Compiled Format (PCF) support
+Attribution source: qtbase/src/3rdparty/freetype/qt_attribution.json
+Id: freetype-pcf
+QDocModule: qtgui
+QtUsage: Optionally used in Qt GUI and platform plugins. Configure with -no-freetype, or -system-freetype to avoid.
+Homepage: http://www.freetype.org
+License: MIT License and MIT Open Group variant
+LicenseId: MIT AND MIT-open-group
+LicenseFile: PCF-LICENSE.txt
+Copyright: Copyright (c) 2001, 2012 David Turner, Robert Wilhelm, and Werner Lemberg
+Copyright (c) 2000-2014 Francesco Zappa Nardelli
+Copyright (c) 1990, 1994, 1998 The Open Group
+
+============================================================================
+Gradle wrapper
+Attribution source: qtbase/src/3rdparty/gradle/qt_attribution.json
+Id: android-gradle-wrapper
+QDocModule: qtcore
+QtUsage: Needed to create Android packages
+QtParts: tools
+Version: 8.10
+Homepage: https://gradle.org
+DownloadLocation: https://github.com/gradle/gradle/releases/tag/v8.10.0
+License: Apache License 2.0
+LicenseId: Apache-2.0
+LicenseFile: LICENSE
+Copyright: Copyright (C) 2024 Gradle Inc.
+
+============================================================================
+HarfBuzz-NG
+Attribution source: qtbase/src/3rdparty/harfbuzz-ng/qt_attribution.json
+Id: harfbuzz-ng
+QDocModule: qtgui
+QtUsage: Optionally used in Qt GUI. Configure with -system-harfbuzz to force the use of the system library, or -qt-harfbuzz to link statically to the library that is bundled with your Qt version.
+Version: 10.4.0
+Homepage: http://harfbuzz.org
+DownloadLocation: https://github.com/harfbuzz/harfbuzz/releases/tag/10.4.0
+License: MIT License
+LicenseId: MIT
+LicenseFile: COPYING
+Copyright: Copyright 漏 2010-2022  Google, Inc.
+Copyright 漏 2015-2020  Ebrahim Byagowi
+Copyright 漏 2019,2020  Facebook, Inc.
+Copyright 漏 2012,2015  Mozilla Foundation
+Copyright 漏 2011  Codethink Limited
+Copyright 漏 2008,2010  Nokia Corporation and/or its subsidiary(-ies)
+Copyright 漏 2009  Keith Stribley
+Copyright 漏 2011  Martin Hosken and SIL International
+Copyright 漏 2007  Chris Wilson
+Copyright 漏 2005,2006,2020,2021,2022,2023  Behdad Esfahbod
+Copyright 漏 2004,2007,2008,2009,2010,2013,2021,2022,2023  Red Hat, Inc.
+Copyright 漏 1998-2005  David Turner and Werner Lemberg
+Copyright 漏 2016  Igalia S.L.
+Copyright 漏 2022  Matthias Clasen
+Copyright 漏 2018,2021  Khaled Hosny
+Copyright 漏 2018,2019,2020  Adobe, Inc
+Copyright 漏 2013-2015  Alexei Podtelezhnikov
+
+============================================================================
+IAccessible2 IDL Specification
+Attribution source: qtbase/src/3rdparty/iaccessible2/qt_attribution.json
+Id: iaccessible2
+QDocModule: qtgui
+QtUsage: Optionally used in the Windows platform plugin. Configure with -no-accessibility to avoid.
+Version: 1.3.0
+Homepage: https://wiki.linuxfoundation.org/accessibility/iaccessible2/
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: LICENSE
+Copyright: Copyright (c) 2000, 2006 Sun Microsystems, Inc.
+Copyright (c) 2006 IBM Corporation
+Copyright (c) 2007, 2010, 2012, 2013 Linux Foundation
+IAccessible2 is a trademark of the Linux Foundation. The IAccessible2 mark may be used in accordance with the Linux Foundation Trademark Policy to indicate compliance with the IAccessible2 specification.
+
+============================================================================
+sRGB color profile icc file
+Attribution source: qtbase/src/3rdparty/icc/qt_attribution.json
+Id: icc-srgb-color-profile
+QDocModule: qtgui
+QtUsage: Used in Qt Gui (Embedded into PDF/A-1b files generated by QPrinter/QPdfWriter).
+Homepage: http://www.color.org/
+License: International Color Consortium License
+LicenseId: LicenseRef-ICC-License
+LicenseFile: LICENSE.txt
+Copyright: Copyright International Color Consortium, 2015
+
+============================================================================
+LibJPEG-turbo
+Attribution source: qtbase/src/3rdparty/libjpeg/qt_attribution.json
+Id: libjpeg
+QDocModule: qtgui
+QtUsage: Used in the qjpeg image plugin. Configure with -system-libjpeg or -no-libjpeg to avoid.
+Version: 3.1.0
+Homepage: http://libjpeg-turbo.virtualgl.org/
+DownloadLocation: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.0/libjpeg-turbo-3.1.0.tar.gz
+License: Independent JPEG Group License and BSD 3-Clause "New" or "Revised" License
+LicenseId: IJG AND BSD-3-Clause
+
+============================================================================
+LibPNG
+Attribution source: qtbase/src/3rdparty/libpng/qt_attribution.json
+Id: libpng
+QDocModule: qtgui
+QtUsage: Used in the qpng image plugin. Configure with -system-libpng or -no-libpng to avoid.
+Version: 1.6.47
+Homepage: http://www.libpng.org/pub/png/libpng.html
+DownloadLocation: https://download.sourceforge.net/libpng/libpng-1.6.47.tar.xz
+License: libpng License and PNG Reference Library version 2
+LicenseId: Libpng AND libpng-2.0
+LicenseFile: LICENSE
+Copyright: Copyright (c) 1995-2025 The PNG Reference Library Authors
+Copyright (c) 2000-2025 Cosmin Truta
+Copyright (c) 1998-2018 Glenn Randers-Pehrson
+Copyright (c) 1996-1997 Andreas Dilger
+Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
+Copyright (c) 2000-2017 Simon-Pierre Cadieux
+Copyright (c) 2000-2017 Eric S. Raymond
+Copyright (c) 2000-2017 Mans Rullgard
+Copyright (c) 2000-2017 Gilles Vollant
+Copyright (c) 2000-2017 James Yu
+Copyright (c) 2000-2017 Mandar Sahastrabuddhe
+Copyright (c) 1998-2000 Tom Lane
+Copyright (c) 1998-2000 Willem van Schaik
+Copyright (c) 1996-1997 John Bowler
+Copyright (c) 1996-1997 Kevin Bracey
+Copyright (c) 1996-1997 Sam Bushell
+Copyright (c) 1996-1997 Magnus Holmgren
+Copyright (c) 1996-1997 Greg Roelofs
+Copyright (c) 1996-1997 Tom Tanner
+Copyright (c) 1995-1996 Dave Martindale
+Copyright (c) 1995-1996 Paul Schmidt
+Copyright (c) 1995-1996 Tim Wegner
+
+============================================================================
+The Public Suffix List
+Attribution source: qtbase/src/3rdparty/libpsl/qt_attribution.json
+Id: psl-data
+QDocModule: qtnetwork
+QtUsage: Used in Qt Network to avoid setting "supercookies" in the cookie jar
+supported by Qt (by the QNetworkCookieJar class).
+Version: 47264b57765919188b9f4144de8d95cf77e1b6dc, fetched on 2025-01-22
+Homepage: http://publicsuffix.org/
+DownloadLocation: https://publicsuffix.org/list/public_suffix_list.dat
+License: Mozilla Public License 2.0
+LicenseId: MPL-2.0
+LicenseFile: PSL-LICENSE.txt
+Copyright: The list was originally provided by Jo Hermans <jo.hermans@gmail.com>.
+It is now maintained on github (https://github.com/publicsuffix/list).
+
+============================================================================
+libpsl - C library to handle the Public Suffix List
+Attribution source: qtbase/src/3rdparty/libpsl/qt_attribution.json
+Id: libpsl
+QDocModule: qtnetwork
+QtUsage: Used to compress the embedded copy of publicsuffix list and
+to lookup entries in it.
+Version: 664f3dc85259ec65e30248a61fa1c45b7b0e4c3f
+Homepage: https://github.com/rockdaboot/libpsl
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: src/LICENSE.chromium
+Copyright: Copyright 2014-2016 The Chromium Authors. All rights reserved.
+
+============================================================================
+MD4
+Attribution source: qtbase/src/3rdparty/md4/qt_attribution.json
+Id: md4
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash).
+License: Public Domain
+LicenseId: CC0-1.0
+Copyright: Written by Alexander Peslyak - better known as Solar Designer <solar@openwall.com> - in 2001, and placed in the public domain. There's absolutely no warranty.
+
+============================================================================
+MD4C
+Attribution source: qtbase/src/3rdparty/md4c/qt_attribution.json
+Id: md4c
+QDocModule: qtgui
+QtUsage: Optionally used in QTextDocument if configured with textmarkdownreader.
+Version: 0.5.2
+Homepage: https://github.com/mity/md4c
+DownloadLocation: https://github.com/mity/md4c/releases/tag/release-0.5.2
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE.md
+Copyright: Copyright 漏 2016-2024 Martin Mit谩拧
+
+============================================================================
+MD5
+Attribution source: qtbase/src/3rdparty/md5/qt_attribution.json
+Id: md5
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash).
+License: Public Domain
+LicenseId: CC0-1.0
+Copyright: Written by Colin Plumb in 1993, no copyright is claimed. Ian Jackson <ian@chiark.greenend.org.uk>.
+
+============================================================================
+PCRE2
+Attribution source: qtbase/src/3rdparty/pcre2/qt_attribution.json
+Id: pcre2
+QDocModule: qtcore
+QtUsage: Optionally used in Qt Core (QRegularExpression). Configure with -system-pcre or -no-pcre to avoid.
+Version: 10.45
+Homepage: http://www.pcre.org/
+DownloadLocation: https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.45/pcre2-10.45.tar.bz2
+License: BSD 3-clause "New" or "Revised" License with PCRE2 binary-like Packages Exception
+LicenseId: LicenseRef-BSD-3-Clause-with-PCRE2-Binary-Like-Packages-Exception
+LicenseFile: LICENCE.md
+Copyright: Copyright (c) 1997-2024 University of Cambridge
+Copyright (c) 2010-2024 Zoltan Herczeg
+
+============================================================================
+PCRE2 - Stack-less Just-In-Time Compiler
+Attribution source: qtbase/src/3rdparty/pcre2/qt_attribution.json
+Id: pcre2-sljit
+QDocModule: qtcore
+QtUsage: Optionally used in Qt Core (QRegularExpression). Configure with -system-pcre or -no-pcre to avoid.
+Version: 10.45
+Homepage: http://www.pcre.org/
+DownloadLocation: https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.45/pcre2-10.45.tar.bz2
+License: BSD 2-clause "Simplified" License
+LicenseId: BSD-2-Clause
+LicenseFile: LICENCE-SLJIT
+Copyright: Copyright (c) 2009-2024 Zoltan Herczeg
+
+============================================================================
+Pixman
+Attribution source: qtbase/src/3rdparty/pixman/qt_attribution.json
+Id: pixman
+QDocModule: qtgui
+QtUsage: Used in Qt GUI on ARM NEON.
+Version: 0.17.12
+Homepage: http://www.pixman.org/
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE
+Copyright: Copyright 漏 2009 Nokia Corporation
+
+============================================================================
+Secure Hash Algorithms SHA-384 and SHA-512
+Attribution source: qtbase/src/3rdparty/rfc6234/qt_attribution.json
+Id: rfc6234
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash and QMessageAuthenticationCode)
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: LICENSE
+Copyright: Copyright (c) 2011 IETF Trust and the persons identified as authors of the code.
+
+============================================================================
+Secure Hash Algorithm SHA-1
+Attribution source: qtbase/src/3rdparty/sha1/qt_attribution.json
+Id: sha1
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash).
+Homepage: http://www.dominik-reichl.de/projects/csha1/
+License: Public Domain
+LicenseId: LicenseRef-SHA1-Public-Domain
+Copyright: Copyright (C) Dominik Reichl <dominik.reichl@t-online.de>
+Copyright (C) 2016 The Qt Company Ltd
+
+============================================================================
+Secure Hash Algorithm SHA-3 - brg_endian
+Attribution source: qtbase/src/3rdparty/sha3/qt_attribution.json
+Id: sha3_endian
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash).
+Version: 4b9e13ead2c5b5e41ca27c65de4dd69ae0bac228
+License: BSD 2-clause "Simplified" License
+LicenseId: BSD-2-Clause
+LicenseFile: BRG_ENDIAN_LICENSE
+Copyright: Copyright (c) 1998-2013, Brian Gladman, Worcester, UK. All rights reserved.
+
+============================================================================
+Secure Hash Algorithm SHA-3 - Keccak
+Attribution source: qtbase/src/3rdparty/sha3/qt_attribution.json
+Id: sha3_keccak
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QCryptographicHash).
+Version: 3.2
+License: Creative Commons Zero v1.0 Universal
+LicenseId: CC0-1.0
+LicenseFile: CC0_LICENSE
+Copyright: Guido Bertoni, Joan Daemen, Micha毛l Peeters and Gilles Van Assche.
+To the extent possible under law, the implementers have waived all copyright
+and related or neighboring rights to the source code in this file.
+
+============================================================================
+SipHash Algorithm
+Attribution source: qtbase/src/3rdparty/siphash/qt_attribution.json
+Id: siphash
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QHash)
+Homepage: https://131002.net/siphash/
+DownloadLocation: https://raw.githubusercontent.com/veorq/SipHash/adcbf09b1684a718f594faa650ffc56bacdb0777/siphash24.c
+License: Creative Commons Zero v1.0 Universal
+LicenseId: CC0-1.0
+Copyright: Copyright (C) 2012-2014 Jean-Philippe Aumasson
+Copyright (C) 2012-2014 Daniel J. Bernstein <djb@cr.yp.to>
+Copyright (C) 2016 Intel Corporation
+
+============================================================================
+SQLite
+Attribution source: qtbase/src/3rdparty/sqlite/qt_attribution.json
+Id: sqlite
+QDocModule: qtsql
+QtUsage: Used in Qt SQL Lite plugin. Configure Qt with -system-sqlite or -no-sqlite to avoid.
+Version: 3.49.1
+Homepage: https://www.sqlite.org/
+DownloadLocation: https://www.sqlite.org/2025/sqlite-amalgamation-3490100.zip
+License: SQLite Blessing
+LicenseId: blessing
+Copyright: The authors disclaim copyright to the source code. However, a license can be obtained if needed.
+
+============================================================================
+TinyCBOR
+Attribution source: qtbase/src/3rdparty/tinycbor/qt_attribution.json
+Id: tinycbor
+QDocModule: qtcore
+QtUsage: Used for QCborStreamReader and QCborStreamWriter.
+Version: 0.6.1
+Homepage: https://github.com/intel/tinycbor
+DownloadLocation: https://github.com/intel/tinycbor/archive/v0.6.1/tinycbor-0.6.1.tar.gz
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE
+Copyright: Copyright (C) 2015-2021 Intel Corporation
+
+============================================================================
+Vulkan Memory Allocator
+Attribution source: qtbase/src/3rdparty/VulkanMemoryAllocator/qt_attribution.json
+Id: vulkanmemoryallocator
+QDocModule: qtgui
+QtUsage: Memory management for the Vulkan backend of QRhi.
+Version: 3.0.1
+Homepage: https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE.txt
+Copyright: Copyright (c) 2017-2024 Advanced Micro Devices, Inc. All rights reserved.
+
+============================================================================
+DejaVu Fonts
+Attribution source: qtbase/src/3rdparty/wasm/qt_attribution.json
+Id: dejayvu
+QDocModule: qtgui
+QtUsage: Used for WebAssembly platform.
+Version: 2.37
+Homepage: https://dejavu-fonts.github.io/
+License: Bitstream Vera Font License
+LicenseId: Bitstream-Vera
+LicenseFile: DEJAVU-LICENSE
+Copyright: Copyright (c) 2003 by Bitstream, Inc
+Copyright (c) 2006 by Tavmjong Bah
+(c) American Mathematical Society
+
+============================================================================
+Wintab API
+Attribution source: qtbase/src/3rdparty/wintab/qt_attribution.json
+Id: wintab
+QDocModule: qtgui
+QtUsage: Used in the Qt platform plugin for Windows. Configure with -no-feature-tabletevent to avoid.
+License: LCS-Telegraphics License
+LicenseId: LicenseRef-Lcs-Telegraphics
+Copyright: Copyright 1991-1998 by LCS/Telegraphics.
+
+============================================================================
+XCB-XInput
+Attribution source: qtbase/src/3rdparty/xcb/qt_attribution.json
+Id: xcb-xinput
+QDocModule: qtgui
+QtUsage: Used in XCB platform plugin if xcb-xinput was not present on the system
+ during Qt configuration or -bundled-xcb-xinput switch was used. To force using xcb-xinput from
+ the system, pass -no-bundled-xcb-xinput.
+Homepage: https://xcb.freedesktop.org/
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE
+Copyright: Copyright (C) 2001-2006 Bart Massey, Jamey Sharp, and Josh Triplett.
+Copyright (C) 2006 Peter Hutterer
+Copyright (C) 2013 Daniel Martin
+
+============================================================================
+Data Compression Library (zlib)
+Attribution source: qtbase/src/3rdparty/zlib/qt_attribution.json
+Id: zlib
+QDocModule: qtcore
+QtUsage: Optionally used in Qt Core and development tools. Configure with -system-zlib to avoid.
+Version: 1.3.1
+Homepage: https://zlib.net/
+DownloadLocation: https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
+License: zlib License
+LicenseId: Zlib
+LicenseFile: LICENSE
+Copyright: (C) 1995-2024 Jean-loup Gailly and Mark Adler
+
+============================================================================
+QEventDispatcher on macOS
+Attribution source: qtbase/src/corelib/kernel/qt_attribution.json
+Id: qeventdispatcher_cf
+QDocModule: qtcore
+QtUsage: Used in Qt Core on macOS.
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: QEVENTDISPATCHER_CF_LICENSE.txt
+Copyright: Copyright (c) 2007-2008, Apple, Inc.
+
+============================================================================
+Unicode Character Database (UCD)
+Attribution source: qtbase/src/corelib/text/qt_attribution.json
+Id: unicode-character-database
+QDocModule: qtcore
+QtUsage: Qt Core uses data obtained from UCD files for working with characters and strings.
+Version: 34
+Homepage: https://www.unicode.org/ucd/
+License: Unicode License Agreement - Data Files and Software (2016)
+LicenseId: Unicode-3.0
+Copyright: Copyright (C) 1991-2022 Unicode, Inc.
+
+============================================================================
+Unicode Common Locale Data Repository (CLDR)
+Attribution source: qtbase/src/corelib/text/qt_attribution.json
+Id: unicode-cldr
+QDocModule: qtcore
+QtUsage: Used in Qt Core (QTimeZone, QLocale).
+Version: v46.1
+Homepage: https://cldr.unicode.org/
+License: Unicode License v3
+LicenseId: Unicode-3.0
+Copyright: Copyright (C) 2004-2023 Unicode, Inc.
+
+============================================================================
+Apache Tika MimeType Definitions
+Attribution source: qtbase/src/corelib/mimetypes/3rdparty/qt_attribution.json
+Id: tika-mimetypes
+QDocModule: qtcore
+QtUsage: Qt Core uses a copy of the Apache Tika MimeType Definitions if shared-mime-info isn't installed on the system.
+Version: 5101bc7fb090ed7deffe56837d7633c9485a1e5d
+Homepage: https://github.com/apache/tika/tree/main/tika-core/src/main/resources/org/apache/tika/mime
+DownloadLocation: https://github.com/apache/tika/blob/5101bc7fb090ed7deffe56837d7633c9485a1e5d/tika-core/src/main/resources/org/apache/tika/mime/tika-mimetypes.xml
+License: Apache License 2.0
+LicenseId: Apache-2.0
+Copyright: Copyright 2024 The Apache Software Foundation
+
+============================================================================
+OpenGL Headers
+Attribution source: qtbase/src/gui/opengl/qt_attribution.json
+Id: opengl-headers
+QDocModule: qtgui
+QtUsage: Used on Windows and Linux in the OpenGL related headers of Qt GUI.
+Version: Revision 27684
+Homepage: https://www.khronos.org/
+License: MIT License
+LicenseId: MIT
+LicenseFile: KHRONOS_LICENSE.txt
+Copyright: Copyright (c) 2013-2014 The Khronos Group Inc.
+
+============================================================================
+OpenGL ES 2 Headers
+Attribution source: qtbase/src/gui/opengl/qt_attribution.json
+Id: opengl-es2-headers
+QDocModule: qtgui
+QtUsage: Used on Windows and Linux in the OpenGL related headers of Qt GUI.
+Version: Revision 27673
+Homepage: https://www.khronos.org/
+License: MIT License
+LicenseId: MIT
+LicenseFile: KHRONOS_LICENSE.txt
+Copyright: Copyright (c) 2013-2014 The Khronos Group Inc.
+
+============================================================================
+Anti-aliasing rasterizer from FreeType 2
+Attribution source: qtbase/src/gui/painting/qt_attribution.json
+Id: grayraster
+QDocModule: qtgui
+QtUsage: Used in Qt GUI.
+Homepage: http://www.freetype.org
+License: Freetype Project License or GNU General Public License v2.0 only
+LicenseId: FTL OR GPL-2.0-only
+LicenseFile: ../../3rdparty/freetype/LICENSE.txt
+Copyright: Copyright 2000-2016 by David Turner, Robert Wilhelm, and Werner Lemberg.
+
+============================================================================
+Smooth Scaling Algorithm
+Attribution source: qtbase/src/gui/painting/qt_attribution.json
+Id: smooth-scaling-algorithm
+QDocModule: qtgui
+QtUsage: Used in Qt Gui (QImage::transformed() functions).
+License: BSD 2-clause "Simplified" License and Imlib2 License
+LicenseId: BSD-2-Clause AND Imlib2
+LicenseFile: QIMAGETRANSFORM_LICENSE.txt
+Copyright: Copyright (C) 2004, 2005 Daniel M. Duley.
+(C) Carsten Haitzler and various contributors.
+(C) Willem Monsuwe <willem@stack.nl>
+
+============================================================================
+X Server helper
+Attribution source: qtbase/src/gui/painting/qt_attribution.json
+Id: xserverhelper
+QDocModule: qtgui
+QtUsage: Used in Qt GUI (QRegion).
+Homepage: https://www.x.org/
+License: X11 License and Historical Permission Notice and Disclaimer
+LicenseId: X11 AND HPND
+LicenseFile: XCONSORTIUM_LICENSE.txt
+Copyright: Copyright (c) 1987, 1988 X Consortium
+Copyright 1987, 1988 by Digital Equipment Corporation, Maynard, Massachusetts.
+
+============================================================================
+Mipmap generator for D3D12
+Attribution source: qtbase/src/gui/rhi/qt_attribution.json
+Id: rhi-miniengine-d3d12-mipmap
+QDocModule: qtgui
+QtUsage: Compute shader for mipmap generation with Direct 3D 12
+Version: 0aa79bad78992da0b6a8279ddb9002c1753cb849
+Homepage: https://github.com/microsoft/DirectX-Graphics-Samples
+License: MIT License
+LicenseId: MIT
+LicenseFile: MiniEngine_LICENSE.txt
+Copyright: Copyright (c) 2015 Microsoft
+
+============================================================================
+Adobe Glyph List For New Fonts
+Attribution source: qtbase/src/gui/text/qt_attribution.json
+Id: aglfn
+QDocModule: qtgui
+QtUsage: Used by PDF generator to make it easier for reader applications to resolve  the original contents of rendered text.
+Version: 1.7
+Homepage: https://github.com/adobe-type-tools/agl-aglfn
+License: BSD 3-Clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: AGLFN_LICENSE.txt
+Copyright: Copyright 2002, 2003, 2005, 2006, 2008, 2010, 2015 Adobe Systems
+
+============================================================================
+Vulkan API Registry
+Attribution source: qtbase/src/gui/vulkan/qt_attribution.json
+Id: vulkan-xml-spec
+QDocModule: qtgui
+QtUsage: Used to dynamically generate the sources for the QVulkan(Device)Functions classes.
+Version: 1.3.223
+Homepage: https://www.khronos.org/
+License: Apache License 2.0 or MIT License
+LicenseId: Apache-2.0 OR MIT
+LicenseFile: LICENSE.txt
+Copyright: Copyright (c) 2015-2022 The Khronos Group Inc.
+
+============================================================================
+Cocoa Platform Plugin
+Attribution source: qtbase/src/plugins/platforms/cocoa/qt_attribution.json
+Id: cocoa-platform-plugin
+QDocModule: qtgui
+QtUsage: Code used in the Qt Platform Abstraction (QPA) for macOS.
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: COCOA_LICENSE.txt
+Copyright: Copyright (c) 2007-2008, Apple, Inc.
+
+============================================================================
+cmake-runcmake-test-modules
+Attribution source: qtbase/src/testinternal/3rdparty/cmake/qt_attribution.json
+Id: cmake-runcmake-test-modules
+QDocModule: qttestinternals_private
+QtUsage: Used as part of the build system.
+Version: 3.31.5
+Homepage: https://cmake.org/
+License: BSD 3-Clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: Copyright.txt
+Copyright: Copyright 漏 2000-2024 Kitware, Inc. and Contributors
+
+============================================================================
+Catch2
+Attribution source: qtbase/src/testlib/3rdparty/catch2/qt_attribution.json
+Id: catch2
+QDocModule: qttestlib
+QtUsage: Used for testing of the Qt Test module.
+Version: 2.13.10
+Homepage: https://github.com/catchorg/Catch2
+License: Boost Software License 1.0
+LicenseId: BSL-1.0
+LicenseFile: LICENSE.txt
+Copyright: Copyright (c) 2022 Two Blue Cubes Ltd. All rights reserved.
+
+============================================================================
+Cycle
+Attribution source: qtbase/src/testlib/3rdparty/cycle/qt_attribution.json
+Id: cycle
+QDocModule: qttestlib
+QtUsage: Used in the Qt Test module.
+Version: 3.3.10
+Homepage: http://fftw.org/
+License: MIT License
+LicenseId: MIT
+LicenseFile: LICENSE.txt
+Copyright: Copyright (c) 2003, 2007-14 Matteo Frigo
+Copyright (c) 2003, 2007-14 Massachusetts Institute of Technology
+
+============================================================================
+Linux Performance Events
+Attribution source: qtbase/src/testlib/3rdparty/linux/qt_attribution.json
+Id: linuxperf
+QDocModule: qttestlib
+QtUsage: Used on Linux and Android in the Qt Test module.
+Version: 6.13
+Homepage: https://www.kernel.org
+License: GNU General Public License v2.0 only with Linux Syscall Note
+LicenseId: GPL-2.0-only WITH Linux-syscall-note
+LicenseFile: LICENSE.txt
+Copyright: Copyright (C) 2008-2009, Thomas Gleixner <tglx@linutronix.de>
+Copyright (C) 2008-2011, Red Hat, Inc., Ingo Molnar
+Copyright (C) 2008-2011, Red Hat, Inc., Peter Zijlstra
+
+============================================================================
+Valgrind
+Attribution source: qtbase/src/testlib/3rdparty/valgrind/qt_attribution.json
+Id: valgrind
+QDocModule: qttestlib
+QtUsage: Used on Linux ond MacOS in the Qt Test module.
+Version: 3.24.0
+Homepage: http://valgrind.org/
+License: BSD 4-clause "Original" or "Old" License
+LicenseId: BSD-4-Clause
+LicenseFile: LICENSE.txt
+Copyright: Copyright (C) 2000-2017 Julian Seward
+Copyright (C) 2003-2017 Josef Weidendorfer.
+
+============================================================================
+WebGradients
+Attribution source: qtbase/util/gradientgen/qt_attribution.json
+Id: webgradients
+QDocModule: qtgui
+QtUsage: Used in Qt GUI to provide presets for QGradient.
+Homepage: https://webgradients.com/
+License: MIT License
+LicenseId: MIT
+LicenseFile: WEBGRADIENTS_LICENSE.txt
+Copyright: Copyright (c) 2017 itmeo
+
+============================================================================
+TIFF Software Distribution (libtiff)
+Attribution source: qtimageformats/src/3rdparty/libtiff/qt_attribution.json
+Id: libtiff
+QDocModule: qtimageformats
+QtUsage: Used in the qtiff image plugin if no system libtiff is found.
+Version: 4.7.0
+Homepage: http://www.simplesystems.org/libtiff/
+DownloadLocation: https://download.osgeo.org/libtiff/tiff-4.7.0.tar.gz
+License: libtiff License
+LicenseId: libtiff
+LicenseFile: COPYRIGHT
+Copyright: Copyright (c) 1988-1997 Sam Leffler
+Copyright (c) 1991-1997 Silicon Graphics, Inc.
+
+============================================================================
+WebP (libwebp)
+Attribution source: qtimageformats/src/3rdparty/libwebp/qt_attribution.json
+Id: libwebp
+QDocModule: qtimageformats
+QtUsage: Used in the qwebp image plugin if no system libwebp is found.
+Version: 1.5.0
+Homepage: https://developers.google.com/speed/webp/
+DownloadLocation: https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.5.0.tar.gz
+License: BSD 3-clause "New" or "Revised" License
+LicenseId: BSD-3-Clause
+LicenseFile: COPYING
+Copyright: Copyright (c) 2010, Google Inc. All rights reserved.
+
+============================================================================
+XSVG
+Attribution source: qtsvg/src/svg/qt_attribution.json
+Id: xsvg
+QDocModule: qtsvg
+QtUsage: Used in the Qt SVG library.
+License: Historical Permission Notice and Disclaimer - sell variant
+LicenseId: HPND-sell-variant
+LicenseFile: XSVG_LICENSE.txt
+Copyright: Copyright 2002 USC/Information Sciences Institute
+

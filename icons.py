@@ -2,10 +2,11 @@ import ctypes
 import ctypes.wintypes as wintypes
 import struct
 import win32gui
-import win32ui
 from PIL import Image, ImageDraw, ImageFont
 import os
 import glob as globmod
+import threading
+import uuid
 
 # ── Windows API ───────────────────────────────────────────────
 SHGFI_ICON = 0x00000100
@@ -16,8 +17,7 @@ SHIL_LARGE = 0x0
 shell32 = ctypes.windll.shell32
 comctl32 = ctypes.windll.comctl32
 
-_IID_IImageList = struct.pack('16s', bytes.fromhex(
-    '46EB5926582E4017AF9E428BACE4B2A8'))
+_IID_IImageList = uuid.UUID('46EB5926-582E-4017-9FDF-E8998DAA0950').bytes_le
 
 
 class SHFILEINFO(ctypes.Structure):
@@ -48,6 +48,7 @@ class BITMAPINFOHEADER(ctypes.Structure):
 # ── Cache ─────────────────────────────────────────────────────
 _cache = {}
 _exe_path_cache = {}
+_shortcut_lock = threading.Lock()
 _shortcut_cache = None  # {exe_name_lower: {display_name, icon_path, icon_index}}
 
 _GENERIC_SHORTCUT_TARGETS = {
@@ -57,7 +58,7 @@ _GENERIC_SHORTCUT_TARGETS = {
 }
 
 
-def _scan_shortcuts():
+def _scan_shortcuts_impl():
     """扫描桌面和开始菜单的快捷方式，建立 exe → 名称/图标映射。"""
     global _shortcut_cache
     if _shortcut_cache is not None:
@@ -129,6 +130,11 @@ def _scan_shortcuts():
     return _shortcut_cache
 
 
+def _scan_shortcuts():
+    with _shortcut_lock:
+        return _scan_shortcuts_impl()
+
+
 def get_shortcut_info(exe_name):
     """根据 exe 名称获取快捷方式中的显示名和图标路径。"""
     shortcuts = _scan_shortcuts()
@@ -144,114 +150,136 @@ _FALLBACK_COLORS = {
 }
 
 
-def _extract_icon_iimagelist(exe_path, size=32):
-    """Extract icon via IImageList for high quality."""
-    sfi = SHFILEINFO()
-    flags = SHGFI_SYSICONINDEX | SHGFI_ICON
-    result = shell32.SHGetFileInfoW(exe_path, 0, ctypes.byref(sfi),
-                                    ctypes.sizeof(sfi), flags)
+def _bind_native():
+    user, gdi = ctypes.windll.user32, ctypes.windll.gdi32
+    shell32.SHGetFileInfoW.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(SHFILEINFO),
+        wintypes.UINT, wintypes.UINT,
+    ]
+    shell32.SHGetFileInfoW.restype = ctypes.c_size_t
+    shell32.SHGetImageList.argtypes = [
+        ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)
+    ]
+    shell32.SHGetImageList.restype = ctypes.c_long
+    user.GetDC.argtypes = [wintypes.HWND]
+    user.GetDC.restype = wintypes.HDC
+    user.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    user.DestroyIcon.argtypes = [wintypes.HICON]
+    user.DrawIconEx.argtypes = [
+        wintypes.HDC, ctypes.c_int, ctypes.c_int, wintypes.HICON,
+        ctypes.c_int, ctypes.c_int, wintypes.UINT, wintypes.HBRUSH, wintypes.UINT,
+    ]
+    gdi.CreateCompatibleDC.argtypes = [wintypes.HDC]
+    gdi.CreateCompatibleDC.restype = wintypes.HDC
+    gdi.CreateDIBSection.argtypes = [
+        wintypes.HDC, ctypes.POINTER(BITMAPINFOHEADER), wintypes.UINT,
+        ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD,
+    ]
+    gdi.CreateDIBSection.restype = wintypes.HBITMAP
+    gdi.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+    gdi.SelectObject.restype = wintypes.HGDIOBJ
+    gdi.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+    gdi.DeleteDC.argtypes = [wintypes.HDC]
+    return user, gdi
 
-    if not result:
-        return None
 
+def _image_from_hicon(hicon, size):
+    user, gdi = _bind_native()
+    screen = user.GetDC(None)
+    dc = bitmap = old = None
     try:
-        pml = ctypes.POINTER(ctypes.c_void_p)()
-        hr = shell32.SHGetImageList(
-            SHIL_EXTRALARGE, _IID_IImageList, ctypes.byref(pml))
-        if hr != 0 or not pml:
+        if not screen:
             return None
-
-        hicon = comctl32.ImageList_GetIcon(pml, sfi.iIcon, 0x0001)
-        if not hicon:
+        dc = gdi.CreateCompatibleDC(screen)
+        header = BITMAPINFOHEADER()
+        header.biSize = ctypes.sizeof(header)
+        header.biWidth, header.biHeight = size, -size
+        header.biPlanes, header.biBitCount = 1, 32
+        bits = ctypes.c_void_p()
+        bitmap = gdi.CreateDIBSection(
+            screen, ctypes.byref(header), 0, ctypes.byref(bits), None, 0
+        )
+        if not dc or not bitmap or not bits:
             return None
-
-        hdc = win32gui.GetDC(0)
-        hbmp = win32ui.CreateBitmap()
-        hbmp.CreateCompatibleBitmap(win32ui.CreateDCFromHandle(hdc), size, size)
-
-        dc_mem = win32ui.CreateDCFromHandle(win32gui.CreateCompatibleDC(hdc))
-        dc_mem.SelectObject(hbmp)
-
-        # 黑色背景填充（处理 alpha 通道）
-        dc_mem.FillSolidRect(0, 0, size, size, 0x000000)
-
-        win32gui.DrawIconEx(dc_mem.GetSafeHdc(), 0, 0, hicon,
-                            size, size, 0, None, 0x0003)
-
-        bits = hbmp.GetBitmapBits(True)
-        if len(bits) < size * size * 4:
+        old = gdi.SelectObject(dc, bitmap)
+        ctypes.memset(bits, 0, size * size * 4)
+        if not user.DrawIconEx(dc, 0, 0, hicon, size, size, 0, None, 3):
             return None
+        raw = ctypes.string_at(bits, size * size * 4)
+        image = Image.frombytes("RGBA", (size, size), raw, "raw", "BGRA")
+        if not any(raw[3::4]):
+            # Legacy icons carry alpha in their AND mask, including black pixels.
+            ctypes.memset(bits, 255, size * size * 4)
+            user.DrawIconEx(dc, 0, 0, hicon, size, size, 0, None, 1)
+            mask = ctypes.string_at(bits, size * size * 4)
+            alpha = bytes(0 if mask[i] else 255 for i in range(0, len(mask), 4))
+            image.putalpha(Image.frombytes("L", (size, size), alpha))
+        return image
+    finally:
+        if old and dc:
+            gdi.SelectObject(dc, old)
+        if bitmap:
+            gdi.DeleteObject(bitmap)
+        if dc:
+            gdi.DeleteDC(dc)
+        if screen:
+            user.ReleaseDC(None, screen)
 
-        # BGRA → RGBA，用 alpha 通道保留透明度
-        raw = bits
-        pixels = bytearray(size * size * 4)
-        for i in range(size * size):
-            idx = i * 4
-            b, g, r = raw[idx], raw[idx + 1], raw[idx + 2]
-            pixels[idx] = r
-            pixels[idx + 1] = g
-            pixels[idx + 2] = b
-            # 如果像素不是纯黑（填充色），说明有内容
-            if r or g or b:
-                pixels[idx + 3] = 255
-            else:
-                pixels[idx + 3] = 0
 
-        img = Image.frombuffer('RGBA', (size, size), bytes(pixels),
-                               'raw', 'RGBA', 0, 1)
-
-        dc_mem.DeleteDC()
-        win32gui.ReleaseDC(0, hdc)
-        win32gui.DestroyIcon(hicon)
-        return img
-
-    except Exception:
+def _extract_icon_iimagelist(exe_path, size=32):
+    exe_path = os.path.normpath(exe_path)
+    user, _ = _bind_native()
+    sfi = SHFILEINFO()
+    image_list = ctypes.c_void_p()
+    hicon = wintypes.HICON()
+    release = None
+    try:
+        # SYSICONINDEX alone does not allocate an extra icon handle.
+        if not shell32.SHGetFileInfoW(
+            exe_path, 0, ctypes.byref(sfi), ctypes.sizeof(sfi), SHGFI_SYSICONINDEX
+        ):
+            return None
+        iid = ctypes.create_string_buffer(_IID_IImageList)
+        if shell32.SHGetImageList(
+            SHIL_EXTRALARGE, iid, ctypes.byref(image_list)
+        ) != 0 or not image_list:
+            return None
+        vtable = ctypes.cast(
+            image_list, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))
+        ).contents
+        release = ctypes.WINFUNCTYPE(
+            ctypes.c_ulong, ctypes.c_void_p
+        )(vtable[2])
+        get_icon = ctypes.WINFUNCTYPE(
+            ctypes.c_long, ctypes.c_void_p, ctypes.c_int, wintypes.UINT,
+            ctypes.POINTER(wintypes.HICON),
+        )(vtable[10])
+        if get_icon(image_list, sfi.iIcon, 1, ctypes.byref(hicon)) != 0 or not hicon:
+            return None
+        return _image_from_hicon(hicon, size)
+    except (OSError, ValueError):
         return None
+    finally:
+        if hicon:
+            user.DestroyIcon(hicon)
+        if release:
+            release(image_list)
 
 
 def _extract_icon_legacy(exe_path, size=28):
-    """Fallback: extract icon via SHGetFileInfo + DrawIconEx."""
+    exe_path = os.path.normpath(exe_path)
+    user, _ = _bind_native()
     sfi = SHFILEINFO()
-    shell32.SHGetFileInfoW(exe_path, 0, ctypes.byref(sfi),
-                           ctypes.sizeof(sfi), SHGFI_ICON)
-    if not sfi.hIcon:
-        return None
-
     try:
-        hdc = win32gui.GetDC(0)
-        hbmp = win32ui.CreateBitmap()
-        hbmp.CreateCompatibleBitmap(win32ui.CreateDCFromHandle(hdc), size, size)
-
-        dc_mem = win32ui.CreateDCFromHandle(win32gui.CreateCompatibleDC(hdc))
-        dc_mem.SelectObject(hbmp)
-
-        win32gui.DrawIconEx(dc_mem.GetSafeHdc(), 0, 0, sfi.hIcon,
-                            size, size, 0, None, 0x0003)
-
-        bits = hbmp.GetBitmapBits(True)
-        if len(bits) < size * size * 4:
-            return None
-
-        raw = bits
-        pixels = bytearray(size * size * 4)
-        for i in range(size * size):
-            idx = i * 4
-            pixels[idx] = raw[idx + 2]
-            pixels[idx + 1] = raw[idx + 1]
-            pixels[idx + 2] = raw[idx]
-            pixels[idx + 3] = 255
-
-        img = Image.frombuffer('RGBA', (size, size), bytes(pixels),
-                               'raw', 'RGBA', 0, 1)
-
-        dc_mem.DeleteDC()
-        win32gui.ReleaseDC(0, hdc)
-        return img
-
-    except Exception:
+        shell32.SHGetFileInfoW(
+            exe_path, 0, ctypes.byref(sfi), ctypes.sizeof(sfi), SHGFI_ICON
+        )
+        return _image_from_hicon(sfi.hIcon, size) if sfi.hIcon else None
+    except (OSError, ValueError):
         return None
     finally:
-        win32gui.DestroyIcon(sfi.hIcon)
+        if sfi.hIcon:
+            user.DestroyIcon(sfi.hIcon)
 
 
 def _extract_icon(exe_path, size=28):

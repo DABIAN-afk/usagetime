@@ -1,4 +1,5 @@
-PySide6
-pywin32
-Pillow
-psutil
+PySide6-Essentials==6.8.3
+shiboken6==6.8.3
+pywin32==312
+Pillow==12.3.0
+psutil==7.2.2
