@@ -55,3 +55,18 @@ class IconSourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IconShutdownTests(unittest.TestCase):
+    def test_cancelled_icon_task_is_normal_shutdown_not_an_error(self):
+        from concurrent.futures import Future
+        from icon_loader import IconLoader
+        loader = IconLoader()
+        try:
+            future = Future()
+            future.cancel()
+            with patch("icon_loader.logging.getLogger") as logger:
+                loader._complete("example", future)
+            logger.assert_not_called()
+        finally:
+            loader.shutdown()

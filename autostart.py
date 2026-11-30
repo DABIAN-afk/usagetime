@@ -8,10 +8,10 @@ KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 def _get_command():
     if getattr(sys, 'frozen', False):
-        return f'"{sys.executable}"'
+        return f'"{sys.executable}" --background'
     python = sys.executable
     script = os.path.abspath(sys.argv[0])
-    return f'"{python}" "{script}"'
+    return f'"{python}" "{script}" --background'
 
 
 def is_autostart_enabled() -> bool:

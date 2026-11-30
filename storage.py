@@ -1,12 +1,16 @@
 import sqlite3
 import os
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 from datetime import date, timedelta, datetime
 from threading import Lock
 
 
 def _get_db_path():
+    override = os.environ.get('USAGETIME_DATA_DIR')
+    if override:
+        os.makedirs(override, exist_ok=True)
+        return os.path.join(override, 'usage.db')
     if getattr(sys, 'frozen', False):
         appdata = os.environ.get('APPDATA', os.path.expanduser('~'))
         db_dir = os.path.join(appdata, 'UsageTracker')
@@ -17,6 +21,8 @@ def _get_db_path():
 
 DB_PATH = _get_db_path()
 _lock = Lock()
+_settings_cache = {}
+_ignored_cache = None
 
 # 内置默认中文名（用户自定义规则优先级更高）
 _APP_NAMES = {
@@ -94,9 +100,8 @@ _PREFERRED_ICON_EXECUTABLES = {
 
 @contextmanager
 def _get_conn():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=5)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
     try:
         yield conn
         conn.commit()
@@ -108,9 +113,21 @@ def _get_conn():
 
 
 def init_db():
-    global _app_groups_cache
+    global _app_groups_cache, _ignored_cache
     _app_groups_cache = None
+    _ignored_cache = None
+    _settings_cache.clear()
     with _lock, _get_conn() as conn:
+        conn.execute("PRAGMA journal_mode=WAL")
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+        # Backup precedes all writes; the SQLite backup API also includes WAL data.
+        if version < 2 and tables and not os.path.exists(DB_PATH + ".pre-v2.bak"):
+            with closing(sqlite3.connect(DB_PATH + ".pre-v2.bak")) as backup:
+                conn.backup(backup)
+        conn.execute("BEGIN IMMEDIATE")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS usage_fragments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -133,13 +150,13 @@ def init_db():
         try:
             cols = conn.execute("PRAGMA table_info(app_usage)").fetchall()
             col_names = {c[1] for c in cols}
-            if "total_seconds" not in col_names or "session_count" not in col_names:
+            if col_names and ("total_seconds" not in col_names or "session_count" not in col_names):
                 need_recreate = True
         except Exception:
             pass
 
         if need_recreate:
-            conn.execute("DROP TABLE IF EXISTS app_usage")
+            conn.execute("ALTER TABLE app_usage RENAME TO app_usage_legacy_v1")
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS app_usage (
@@ -151,6 +168,46 @@ def init_db():
                 UNIQUE(date, app_name)
             )
         """)
+        if need_recreate or not conn.execute(
+            "SELECT 1 FROM app_usage LIMIT 1"
+        ).fetchone():
+            conn.execute("""
+                INSERT INTO app_usage(date, app_name, total_seconds, session_count)
+                SELECT date, LOWER(app_name), SUM(duration_seconds), COUNT(*)
+                FROM usage_fragments WHERE is_idle = 0
+                GROUP BY date, LOWER(app_name)
+                ON CONFLICT(date, app_name) DO UPDATE SET
+                    total_seconds=excluded.total_seconds,
+                    session_count=excluded.session_count
+            """)
+            if need_recreate:
+                duration_column = next(
+                    (c for c in ("total_seconds", "duration_seconds", "duration")
+                     if c in col_names), None
+                )
+                if duration_column and {"date", "app_name"} <= col_names:
+                    # Preserve summary-only legacy history when no detail survives.
+                    conn.execute(f"""
+                        INSERT OR IGNORE INTO app_usage
+                            (date, app_name, total_seconds, session_count)
+                        SELECT date, LOWER(app_name), SUM({duration_column}), 1
+                        FROM app_usage_legacy_v1 GROUP BY date, LOWER(app_name)
+                    """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS app_metadata (
+                app_name TEXT NOT NULL, exe_path TEXT NOT NULL,
+                last_seen TEXT NOT NULL, PRIMARY KEY(app_name, exe_path)
+            )
+        """)
+        if version < 2:
+            conn.execute("""
+                INSERT OR REPLACE INTO app_metadata(app_name, exe_path, last_seen)
+                SELECT LOWER(app_name), exe_path, MAX(end_time)
+                FROM usage_fragments
+                WHERE exe_path IS NOT NULL AND TRIM(exe_path) != ''
+                GROUP BY LOWER(app_name), exe_path
+            """)
+            conn.execute("PRAGMA user_version=2")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS ignored_apps (
                 app_name TEXT PRIMARY KEY
@@ -214,13 +271,14 @@ def init_db():
 # ── 设置 ──────────────────────────────────────────────────────
 
 def get_setting(key, default=None):
-    with _get_conn() as conn:
-        row = conn.execute(
-            "SELECT value FROM settings WHERE key = ?", (key,)
-        ).fetchone()
-    if row:
-        return row["value"]
-    return default
+    if key not in _settings_cache:
+        with _get_conn() as conn:
+            row = conn.execute(
+                "SELECT value FROM settings WHERE key = ?", (key,)
+            ).fetchone()
+        if row is not None:
+            _settings_cache[key] = row["value"]
+    return _settings_cache.get(key, default)
 
 
 def set_setting(key, value):
@@ -229,6 +287,7 @@ def set_setting(key, value):
             "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
             (key, str(value)),
         )
+        _settings_cache[key] = str(value)
 
 
 def get_all_settings():
@@ -380,10 +439,22 @@ def record_fragments_batch(fragments):
     with _lock, _get_conn() as conn:
         for original in fragments:
             for f in _split_fragment_by_day(original):
-                if f["duration"] < 0.5:
+                if f["duration"] < 0.001:
                     continue
                 title = f.get("window_title") if save_title else None
                 fragment_date = f["date"]
+                previous = conn.execute(
+                    """SELECT app_name, end_time, is_idle FROM usage_fragments
+                       WHERE date = ? ORDER BY id DESC LIMIT 1""",
+                    (fragment_date,),
+                ).fetchone()
+                continuous = (
+                    previous is not None and not previous["is_idle"]
+                    and previous["app_name"] == f["app_name"]
+                    and abs((datetime.fromisoformat(f["start_time"])
+                             - datetime.fromisoformat(previous["end_time"])
+                             ).total_seconds()) <= 0.001
+                )
                 conn.execute(
                     """INSERT INTO usage_fragments
                        (date, app_name, window_title, exe_path,
@@ -391,8 +462,15 @@ def record_fragments_batch(fragments):
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                     (fragment_date, f["app_name"], title,
                      f.get("exe_path", ""), f["start_time"], f["end_time"],
-                     round(f["duration"], 2), 1 if f.get("is_idle") else 0),
+                     round(f["duration"], 6), 1 if f.get("is_idle") else 0),
                 )
+                if f.get("exe_path"):
+                    conn.execute(
+                        """INSERT INTO app_metadata(app_name, exe_path, last_seen)
+                           VALUES (?, ?, ?) ON CONFLICT(app_name, exe_path)
+                           DO UPDATE SET last_seen=MAX(last_seen, excluded.last_seen)""",
+                        (f["app_name"].lower(), f["exe_path"], f["end_time"]),
+                    )
                 if not f.get("is_idle"):
                     conn.execute(
                         """INSERT INTO app_usage
@@ -400,9 +478,9 @@ def record_fragments_batch(fragments):
                            VALUES (?, ?, ?, 1)
                            ON CONFLICT(date, app_name)
                            DO UPDATE SET total_seconds = total_seconds + ?,
-                                         session_count = session_count + 1""",
-                        (fragment_date, f["app_name"], f["duration"],
-                         f["duration"]),
+                                         session_count = session_count + ?""",
+                        (fragment_date, f["app_name"], round(f["duration"], 6),
+                         round(f["duration"], 6), 0 if continuous else 1),
                     )
 
 
@@ -435,18 +513,6 @@ def get_display_name(app_name):
     if name:
         return name
 
-    # 快捷方式名称
-    try:
-        from icons import get_shortcut_info
-        sc = get_shortcut_info(app_name)
-        if sc and sc["display_name"]:
-            return sc["display_name"]
-    except Exception:
-        pass
-
-    desc = _extract_display_name(app_name)
-    if desc:
-        return desc
     if app_name.lower().endswith(".exe"):
         return app_name[:-4]
     return app_name
@@ -491,15 +557,11 @@ def _extract_display_name(app_name):
 
 
 def _get_recent_exe_paths():
-    """返回每个应用记录过的可执行文件路径，最近路径排在前面。"""
+    """Bounded metadata lookup; never scan all historical fragments for icons."""
     with _get_conn() as conn:
         rows = conn.execute(
-            """SELECT LOWER(app_name) AS app_name, exe_path,
-                      MAX(id) AS last_id
-               FROM usage_fragments
-               WHERE exe_path IS NOT NULL AND TRIM(exe_path) != ''
-               GROUP BY LOWER(app_name), exe_path
-               ORDER BY last_id DESC"""
+            """SELECT app_name, exe_path, last_seen FROM app_metadata
+               ORDER BY last_seen DESC"""
         ).fetchall()
     return [dict(row) for row in rows]
 
@@ -552,6 +614,11 @@ def _merge_rows(rows, recent_paths=None):
                 merged[key]["session_count"] = d["session_count"]
             if "days_used" in d:
                 merged[key]["days_used"] = d["days_used"]
+        if "date" in d:
+            merged[key].setdefault("_dates", set()).add(d["date"])
+    for item in merged.values():
+        if "_dates" in item:
+            item["days_used"] = len(item.pop("_dates"))
     return sorted(merged.values(), key=lambda x: x["total_seconds"], reverse=True)
 
 
@@ -621,12 +688,11 @@ def get_week_app_stats(start_date=None):
     week_start = d - timedelta(days=6)
     with _get_conn() as conn:
         rows = conn.execute(
-            """SELECT LOWER(app_name) as app_name,
-                      SUM(total_seconds) as total_seconds,
-                      COUNT(DISTINCT date) as days_used
+            """SELECT date, LOWER(app_name) as app_name,
+                      SUM(total_seconds) as total_seconds
                FROM app_usage
                WHERE date >= ? AND date <= ?
-               GROUP BY LOWER(app_name)
+               GROUP BY date, LOWER(app_name)
                ORDER BY total_seconds DESC""",
             (week_start.isoformat(), start_date),
         ).fetchall()
@@ -663,25 +729,92 @@ def get_fragments_for_date(target_date=None, include_idle=False):
 # ── 忽略列表 ──────────────────────────────────────────────────
 
 def get_ignored_apps():
-    with _get_conn() as conn:
-        rows = conn.execute("SELECT app_name FROM ignored_apps").fetchall()
-    return {r["app_name"].lower() for r in rows}
+    global _ignored_cache
+    if _ignored_cache is None:
+        with _get_conn() as conn:
+            rows = conn.execute("SELECT app_name FROM ignored_apps").fetchall()
+        _ignored_cache = frozenset(r["app_name"].lower() for r in rows)
+    return _ignored_cache
 
 
 def add_ignored_app(app_name):
+    global _ignored_cache
     with _lock, _get_conn() as conn:
-        conn.execute(
-            "INSERT OR IGNORE INTO ignored_apps (app_name) VALUES (?)",
-            (app_name.lower(),),
-        )
+        conn.execute("INSERT OR IGNORE INTO ignored_apps(app_name) VALUES (?)",
+                     (app_name.lower(),))
+        _ignored_cache = None
 
 
 def remove_ignored_app(app_name):
+    global _ignored_cache
     with _lock, _get_conn() as conn:
-        conn.execute(
-            "DELETE FROM ignored_apps WHERE app_name = ?",
-            (app_name.lower(),),
-        )
+        conn.execute("DELETE FROM ignored_apps WHERE app_name = ?",
+                     (app_name.lower(),))
+        _ignored_cache = None
+
+
+def get_known_apps():
+    with _get_conn() as conn:
+        names = [r[0] for r in conn.execute(
+            "SELECT app_name FROM app_usage UNION SELECT app_name FROM ignored_apps"
+        )]
+    rules = get_app_rules()
+    # Keep literal ignored aliases visible so every saved exclusion is reversible.
+    names = set(canonical_app_name(n, rules) for n in names) | set(get_ignored_apps())
+    return sorted(names, key=lambda n: get_display_name(n).casefold())
+
+
+def get_app_day_details(app_name, target_date=None):
+    """Return one app's exact day total and uninterrupted visits, with hourly data.
+
+    Adjacent persistence chunks merge only when they touch and no other app
+    intervenes. Gaps (pause, idle, excluded windows) always remain separate.
+    """
+    target_date = target_date or date.today().isoformat()
+    app_name = canonical_app_name(app_name)
+    sessions = []
+    previous_app = None
+    hourly = [0.0] * 24
+    for f in get_fragments_for_date(target_date):
+        start = datetime.fromisoformat(f["start_time"])
+        end = datetime.fromisoformat(f["end_time"])
+        if f["app_name"] != app_name:
+            previous_app = f["app_name"]
+            continue
+        if (sessions and previous_app == app_name
+                and 0 <= (start - datetime.fromisoformat(
+                    sessions[-1]["end_time"])).total_seconds() <= 0.001):
+            sessions[-1]["end_time"] = f["end_time"]
+            sessions[-1]["duration_seconds"] += f["duration_seconds"]
+        else:
+            sessions.append({
+                "start_time": f["start_time"], "end_time": f["end_time"],
+                "duration_seconds": f["duration_seconds"],
+            })
+        previous_app = app_name
+        cur = start
+        while cur < end:
+            boundary = cur.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+            segment_end = min(end, boundary)
+            hourly[cur.hour] += (segment_end - cur).total_seconds()
+            cur = segment_end
+    with _get_conn() as conn:
+        rows = conn.execute(
+            "SELECT app_name, total_seconds FROM app_usage WHERE date = ?",
+            (target_date,),
+        ).fetchall()
+    # Include retained summary-only legacy days while explaining absent intervals.
+    total = next(
+        (r["total_seconds"] for r in _merge_rows(rows)
+         if r["app_name"] == app_name), 0.0
+    )
+    detail_total = sum(f["duration_seconds"] for f in sessions)
+    return {
+        "app_name": app_name, "display_name": get_display_name(app_name),
+        "date": target_date, "total_seconds": total, "sessions": sessions,
+        "hourly": hourly, "detail_seconds": detail_total,
+        "missing_detail_seconds": max(0.0, total - detail_total),
+    }
 
 
 # ── 清空数据 ──────────────────────────────────────────────────
@@ -690,6 +823,7 @@ def clear_all_data():
     with _lock, _get_conn() as conn:
         conn.execute("DELETE FROM usage_fragments")
         conn.execute("DELETE FROM app_usage")
+        conn.execute("DELETE FROM app_metadata")
 
 
 # ── 格式化 ────────────────────────────────────────────────────

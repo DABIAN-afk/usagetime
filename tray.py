@@ -1,50 +1,22 @@
-import os
+import logging
 
-from PySide6.QtWidgets import QSystemTrayIcon, QMenu
-from PySide6.QtGui import QIcon, QPixmap, QPainter, QColor
-from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QSystemTrayIcon, QMenu, QMessageBox, QApplication
+from PySide6.QtCore import QTimer
+from PySide6.QtGui import QIcon, QImage, QPixmap
 
 from autostart import is_autostart_enabled, toggle_autostart
+from generate_icon import build_icon_image
 
 
 def _create_tray_icon():
-    """加载自定义图标，裁剪为圆形，不存在则用默认绘制。"""
-    icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "图标.png")
-    if os.path.exists(icon_path):
-        src = QPixmap(icon_path)
-        if not src.isNull():
-            size = 64
-            px = QPixmap(size, size)
-            px.fill(QColor(0, 0, 0, 0))
-            p = QPainter(px)
-            p.setRenderHint(QPainter.Antialiasing)
-            p.setRenderHint(QPainter.SmoothPixmapTransform)
-            # 圆形裁剪
-            p.setBrush(QColor(255, 255, 255))
-            p.setPen(Qt.NoPen)
-            p.drawEllipse(0, 0, size, size)
-            p.setCompositionMode(QPainter.CompositionMode_SourceIn)
-            scaled = src.scaled(size, size, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
-            x = (scaled.width() - size) // 2
-            y = (scaled.height() - size) // 2
-            p.drawPixmap(0, 0, scaled, x, y, size, size)
-            p.end()
-            return QIcon(px)
-    # fallback: 自绘
-    px = QPixmap(64, 64)
-    px.fill(QColor(0, 0, 0, 0))
-    p = QPainter(px)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setBrush(QColor(10, 132, 255))
-    p.setPen(Qt.NoPen)
-    p.drawEllipse(2, 2, 60, 60)
-    p.setPen(QColor(255, 255, 255))
-    p.drawLine(32, 16, 32, 32)
-    p.drawLine(32, 32, 46, 38)
-    p.setBrush(QColor(255, 255, 255))
-    p.drawEllipse(29, 29, 6, 6)
-    p.end()
-    return QIcon(px)
+    """Use the same antialiased circular crop as the executable icon."""
+    icon = QIcon()
+    for size in (16, 24, 32, 48, 64, 128, 256):
+        image = build_icon_image(size)
+        rgba = image.tobytes("raw", "RGBA")
+        qimage = QImage(rgba, size, size, size * 4, QImage.Format_RGBA8888)
+        icon.addPixmap(QPixmap.fromImage(qimage))
+    return icon
 
 
 class TrayApp(QSystemTrayIcon):
@@ -52,6 +24,11 @@ class TrayApp(QSystemTrayIcon):
         super().__init__(parent)
         self.monitor = monitor
         self.dashboard = None
+        from desktop_widget import DesktopWidgetController
+        self.widget_controller = DesktopWidgetController(monitor, self)
+        self.widget_controller.errorOccurred.connect(self._widget_error)
+        QApplication.instance().aboutToQuit.connect(self.widget_controller.shutdown)
+        QTimer.singleShot(0, self.widget_controller.restore)
 
         self.setIcon(_create_tray_icon())
         self.setToolTip("屏幕时间统计")
@@ -74,17 +51,30 @@ class TrayApp(QSystemTrayIcon):
         act_quit = menu.addAction("退出")
         act_quit.triggered.connect(self._quit)
 
+        menu.aboutToShow.connect(self._sync_actions)
         self.setContextMenu(menu)
         self.activated.connect(self._on_activated)
 
     def _show_dashboard(self):
         if self.dashboard is None:
             from dashboard import Dashboard
-            self.dashboard = Dashboard(self.monitor)
-        self.dashboard._refresh()
-        self.dashboard.show()
+            self.dashboard = Dashboard(self.monitor, widget_controller=self.widget_controller)
+        self.dashboard.showNormal()
         self.dashboard.raise_()
         self.dashboard.activateWindow()
+        logging.getLogger(__name__).info("Dashboard shown")
+        # Render the window before doing refresh work.
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(0, self._refresh_dashboard)
+
+    def _refresh_dashboard(self):
+        self.monitor.checkpoint()
+        self.dashboard._refresh()
+        self.widget_controller.refresh()
+
+    def _sync_actions(self):
+        self.act_pause.setText("继续统计" if self.monitor.is_paused else "暂停统计")
+        self.act_autostart.setChecked(is_autostart_enabled())
 
     def _toggle_pause(self):
         if self.monitor.is_paused:
@@ -93,18 +83,36 @@ class TrayApp(QSystemTrayIcon):
         else:
             self.monitor.pause()
             self.act_pause.setText("继续统计")
+        self.widget_controller.refresh()
+
+    def _widget_error(self, message):
+        logging.getLogger(__name__).warning('Desktop widget: %s', message)
+        if self.dashboard is not None and self.dashboard.isVisible():
+            QMessageBox.warning(self.dashboard, "桌面小组件", message)
+        else:
+            self.showMessage("桌面小组件", message, QSystemTrayIcon.Warning)
 
     def _toggle_autostart(self):
-        enabled = toggle_autostart()
-        self.act_autostart.setChecked(enabled)
+        try:
+            self.act_autostart.setChecked(toggle_autostart())
+        except Exception as exc:
+            self._sync_actions()
+            QMessageBox.warning(None, "设置失败", str(exc))
 
     def _on_activated(self, reason):
-        if reason == QSystemTrayIcon.Trigger:
+        if reason in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick):
             self._show_dashboard()
 
     def _quit(self):
+        if not self.monitor.stop():
+            QMessageBox.warning(
+                self.dashboard, "记录暂未保存",
+                "数据库暂时无法写入，记录仍保留在内存中。请检查磁盘后重试退出。"
+            )
+            self.monitor.start()
+            return
         if self.dashboard:
             self.dashboard.close()
-        self.monitor.stop()
+        self.widget_controller.shutdown()
         from PySide6.QtWidgets import QApplication
         QApplication.quit()

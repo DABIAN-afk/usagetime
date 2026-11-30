@@ -25,7 +25,7 @@ class AutostartTests(unittest.TestCase):
         expected_script = os.path.join(temp_dir, "main.py")
         self.assertEqual(
             command,
-            f'"C:/Python/python.exe" "{expected_script}"',
+            f'"C:/Python/python.exe" "{expected_script}" --background',
         )
 
 

@@ -1,0 +1,52 @@
+[
+  {
+    "component": "pyside-shiboken-6.8.3",
+    "version": "6.8.3",
+    "official_url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.8.3-src/pyside-setup-everywhere-src-6.8.3.tar.xz",
+    "sha256_from_official_mirrorlist": "d2c896f7f1a6a7ea4c9f98cfe317272fd139703ddf612b86999f09e48aeef0e6",
+    "official_mirrorlist_url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.8.3-src/pyside-setup-everywhere-src-6.8.3.tar.xz.mirrorlist",
+    "verified_https_mirror": "https://qt.mirror.constant.com/official_releases/QtForPython/pyside6/PySide6-6.8.3-src/pyside-setup-everywhere-src-6.8.3.tar.xz",
+    "git_tag_commit": "3ae6c97953d563c33ff630f259716b01b81aa531",
+    "scope": "PySide6 bindings and libpyside; Shiboken6 runtime and support code"
+  },
+  {
+    "component": "qtbase-6.8.3",
+    "version": "6.8.3",
+    "official_url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz",
+    "sha256_from_official_mirrorlist": "56001b905601bb9023d399f3ba780d7fa940f3e4861e496a7c490331f49e0b80",
+    "official_mirrorlist_url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz.mirrorlist",
+    "verified_https_mirror": "https://qt.mirror.constant.com/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz",
+    "git_tag_commit": "c07c2d5a527a644d36e7853d55132ae38921682f",
+    "scope": "QtCore, QtGui, QtWidgets, QtNetwork, generic/platform/style/TLS plugins, and bundled qtbase third-party sources"
+  },
+  {
+    "component": "qtsvg-6.8.3",
+    "version": "6.8.3",
+    "official_url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtsvg-everywhere-src-6.8.3.tar.xz",
+    "sha256_from_official_mirrorlist": "35eb516460f00f264eb504baa253432384351cf23fb9980a5857190e8deef438",
+    "official_mirrorlist_url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtsvg-everywhere-src-6.8.3.tar.xz.mirrorlist",
+    "verified_https_mirror": "https://qt.mirror.constant.com/archive/qt/6.8/6.8.3/submodules/qtsvg-everywhere-src-6.8.3.tar.xz",
+    "git_tag_commit": "c75099a75e81df35e7347a65e301bbf1011831a5",
+    "scope": "QtSvg and SVG icon/image plugins"
+  },
+  {
+    "component": "qtimageformats-6.8.3",
+    "version": "6.8.3",
+    "official_url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtimageformats-everywhere-src-6.8.3.tar.xz",
+    "sha256_from_official_mirrorlist": "049bfb99845e4801672aca07c3c4fc4c140f932a3a33faa899419579e33ef1c8",
+    "official_mirrorlist_url": "https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtimageformats-everywhere-src-6.8.3.tar.xz.mirrorlist",
+    "verified_https_mirror": "https://qt.mirror.constant.com/archive/qt/6.8/6.8.3/submodules/qtimageformats-everywhere-src-6.8.3.tar.xz",
+    "git_tag_commit": "3b6b1fb96041f1bc85a8f42593bef2ee7bcdca6c",
+    "scope": "extra image format plugins including TIFF/WebP"
+  },
+  {
+    "component": "cpython-3.12.14",
+    "version": "3.12.14",
+    "official_url": "https://www.python.org/ftp/python/3.12.14/Python-3.12.14.tar.xz",
+    "sha256_from_official_mirrorlist": null,
+    "official_mirrorlist_url": null,
+    "verified_https_mirror": null,
+    "git_tag_commit": null,
+    "scope": "CPython interpreter and standard library; this does not cover independently built external libraries"
+  }
+]

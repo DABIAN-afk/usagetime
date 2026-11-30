@@ -1,24 +1,37 @@
-# Python
+# Python / virtual environments
 __pycache__/
 *.py[cod]
-*.pyo
+.venv/
+venv/
+*.egg-info/
 
-# Build
+# Generated builds, QA and local publishing state
 build/
 dist/
 app.ico
+.packaging-audit/
+.build-data/
+.build-temp/
+.build-cache/
+artifacts/
 *.spec.bak
 
-# Database (local data)
+# Local data and credentials
 *.db
 *.db-shm
 *.db-wal
+*.log
+*.bak
+.env
+.env.*
 
-# IDE
+# Editors / OS
 .vscode/
 .idea/
 *.swp
-
-# OS
 Thumbs.db
 Desktop.ini
+
+# Isolated desktop-widget development artifacts
+.widget-audit/
+/运行小组件备份版.cmd
