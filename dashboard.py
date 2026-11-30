@@ -540,11 +540,12 @@ class _FirstRunWizard(QDialog):
 
 
 class Dashboard(QWidget):
-    def __init__(self, monitor=None):
+    def __init__(self, monitor=None, *, widget_controller=None):
         super().__init__()
         self.setWindowFlags(Qt.FramelessWindowHint | Qt.Window)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.monitor = monitor
+        self.widget_controller = widget_controller
         self.motion = MotionController(
             self, enabled=get_setting("animations_enabled", "1") == "1"
         )
@@ -1008,6 +1009,34 @@ class Dashboard(QWidget):
 
         lay.addWidget(auto_card)
 
+        # Desktop widget is owned by the same tray/monitor process.
+        from desktop_widget import WidgetToggleSwitch
+        widget_card = _Card()
+        widget_lay = QVBoxLayout(widget_card)
+        widget_lay.setContentsMargins(20, 18, 20, 18)
+        widget_lay.setSpacing(8)
+        widget_row = QHBoxLayout()
+        widget_title = QLabel("桌面小组件")
+        widget_title.setFont(_font(13, True))
+        widget_title.setStyleSheet(f"color:{TEXT};")
+        widget_row.addWidget(widget_title)
+        widget_row.addStretch()
+        self.desktop_widget_switch = WidgetToggleSwitch()
+        self.desktop_widget_switch.setObjectName("desktopWidgetSwitch")
+        self.desktop_widget_switch.setEnabled(self.widget_controller is not None)
+        self.desktop_widget_switch.setChecked(bool(self.widget_controller and self.widget_controller.enabled))
+        self.desktop_widget_switch.toggled.connect(self._on_desktop_widget_toggled)
+        if self.widget_controller is not None:
+            self.widget_controller.enabledChanged.connect(self._sync_desktop_widget_switch)
+        widget_row.addWidget(self.desktop_widget_switch)
+        widget_lay.addLayout(widget_row)
+        widget_note = QLabel("小马盯盯 · 今日总时长与前四应用，可拖动调整位置。按 Win+D 回到桌面查看。")
+        widget_note.setFont(_font(10))
+        widget_note.setStyleSheet(f"color:{GRAY};")
+        widget_note.setWordWrap(True)
+        widget_lay.addWidget(widget_note)
+        lay.insertWidget(0, widget_card)
+
         motion_card = _Card()
         motion_lay = QVBoxLayout(motion_card)
         motion_lay.setContentsMargins(20, 18, 20, 18)
@@ -1043,6 +1072,16 @@ class Dashboard(QWidget):
     def _on_motion_toggled(self, enabled):
         set_setting("animations_enabled", "1" if enabled else "0")
         self.motion.set_enabled(enabled)
+
+    def _sync_desktop_widget_switch(self, enabled):
+        self.desktop_widget_switch.blockSignals(True)
+        self.desktop_widget_switch.setChecked(bool(enabled))
+        self.desktop_widget_switch.blockSignals(False)
+
+    def _on_desktop_widget_toggled(self, enabled):
+        if self.widget_controller is not None:
+            self.widget_controller.set_enabled(bool(enabled))
+            self._sync_desktop_widget_switch(self.widget_controller.enabled)
 
     def _update_idle_preset_style(self, current_secs):
         for btn in self._idle_presets:
@@ -1369,6 +1408,8 @@ class Dashboard(QWidget):
                 else:
                     clear_all_data()
                 self._refresh()
+                if self.widget_controller is not None:
+                    self.widget_controller.refresh()
             except Exception as exc:
                 QMessageBox.warning(self, "清空失败", str(exc))
 

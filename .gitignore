@@ -31,3 +31,7 @@ artifacts/
 *.swp
 Thumbs.db
 Desktop.ini
+
+# Isolated desktop-widget development artifacts
+.widget-audit/
+/运行小组件备份版.cmd

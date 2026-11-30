@@ -11,9 +11,10 @@ a = Analysis(
     hookspath=[], hooksconfig={}, runtime_hooks=[],
     excludes=['matplotlib', 'numpy', 'pandas', 'scipy', 'pytest', 'unittest',
               'tkinter', 'PyQt5', 'PyQt6', 'PySide2', 'PIL.ImageQt',
-              'PIL.ImageTk', 'win32ui', 'pywin', 'pydoc', 'IPython', 'PIL.AvifImagePlugin', 'PIL._avif'],
+              'PIL.ImageTk', 'win32ui', 'pywin', 'pydoc', 'IPython'],
     noarchive=False,
 )
+# Wallpaper files are now runtime input, so retain Pillow AVIF decoding too.
 # The QWidget application installs no QTranslator. Preserve English and Chinese
 # catalogues; the other catalogues are not loaded by any existing app path.
 import re

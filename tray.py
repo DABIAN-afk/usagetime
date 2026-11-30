@@ -1,6 +1,7 @@
 import logging
 
-from PySide6.QtWidgets import QSystemTrayIcon, QMenu, QMessageBox
+from PySide6.QtWidgets import QSystemTrayIcon, QMenu, QMessageBox, QApplication
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon, QImage, QPixmap
 
 from autostart import is_autostart_enabled, toggle_autostart
@@ -23,6 +24,11 @@ class TrayApp(QSystemTrayIcon):
         super().__init__(parent)
         self.monitor = monitor
         self.dashboard = None
+        from desktop_widget import DesktopWidgetController
+        self.widget_controller = DesktopWidgetController(monitor, self)
+        self.widget_controller.errorOccurred.connect(self._widget_error)
+        QApplication.instance().aboutToQuit.connect(self.widget_controller.shutdown)
+        QTimer.singleShot(0, self.widget_controller.restore)
 
         self.setIcon(_create_tray_icon())
         self.setToolTip("屏幕时间统计")
@@ -52,7 +58,7 @@ class TrayApp(QSystemTrayIcon):
     def _show_dashboard(self):
         if self.dashboard is None:
             from dashboard import Dashboard
-            self.dashboard = Dashboard(self.monitor)
+            self.dashboard = Dashboard(self.monitor, widget_controller=self.widget_controller)
         self.dashboard.showNormal()
         self.dashboard.raise_()
         self.dashboard.activateWindow()
@@ -64,6 +70,7 @@ class TrayApp(QSystemTrayIcon):
     def _refresh_dashboard(self):
         self.monitor.checkpoint()
         self.dashboard._refresh()
+        self.widget_controller.refresh()
 
     def _sync_actions(self):
         self.act_pause.setText("继续统计" if self.monitor.is_paused else "暂停统计")
@@ -76,6 +83,14 @@ class TrayApp(QSystemTrayIcon):
         else:
             self.monitor.pause()
             self.act_pause.setText("继续统计")
+        self.widget_controller.refresh()
+
+    def _widget_error(self, message):
+        logging.getLogger(__name__).warning('Desktop widget: %s', message)
+        if self.dashboard is not None and self.dashboard.isVisible():
+            QMessageBox.warning(self.dashboard, "桌面小组件", message)
+        else:
+            self.showMessage("桌面小组件", message, QSystemTrayIcon.Warning)
 
     def _toggle_autostart(self):
         try:
@@ -98,5 +113,6 @@ class TrayApp(QSystemTrayIcon):
             return
         if self.dashboard:
             self.dashboard.close()
+        self.widget_controller.shutdown()
         from PySide6.QtWidgets import QApplication
         QApplication.quit()
